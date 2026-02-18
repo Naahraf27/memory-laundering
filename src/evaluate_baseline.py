@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from metrics import score_prediction
+from run_layout import build_run_dir, slugify
 
 
 def parse_args() -> argparse.Namespace:
@@ -63,6 +65,22 @@ def parse_args() -> argparse.Namespace:
         help="Base directory for per-run outputs when output files are not explicitly set.",
     )
     parser.add_argument(
+        "--run-layout",
+        default="size_model",
+        choices=["size_model", "model", "flat"],
+        help=(
+            "Directory layout for default outputs. "
+            "size_model -> <outputs-dir>/<size>/<model>/<run-id>/, "
+            "model -> <outputs-dir>/<model>/<run-id>/, "
+            "flat -> <outputs-dir>/<run-id>/."
+        ),
+    )
+    parser.add_argument(
+        "--model-group",
+        default=None,
+        help="Optional explicit model group folder name for output organisation.",
+    )
+    parser.add_argument(
         "--tag",
         default="baseline",
         help="Output file prefix tag (e.g. baseline, npo, smoke).",
@@ -70,12 +88,18 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output-file",
         default=None,
-        help="Where to save per-example generations. Default: <outputs-dir>/<run-id>/<tag>_generations.jsonl",
+        help=(
+            "Where to save per-example generations. "
+            "Default uses --run-layout under <outputs-dir>."
+        ),
     )
     parser.add_argument(
         "--summary-file",
         default=None,
-        help="Where to save aggregate metrics. Default: <outputs-dir>/<run-id>/<tag>_summary.json",
+        help=(
+            "Where to save aggregate metrics. "
+            "Default uses --run-layout under <outputs-dir>."
+        ),
     )
     parser.add_argument(
         "--attn-implementation",
@@ -96,21 +120,6 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def normalize_text(text: str) -> str:
-    text = text.lower()
-    text = re.sub(r"\s+", " ", text)
-    text = re.sub(r"[^a-z0-9 ]+", "", text)
-    return text.strip()
-
-
-def slugify(value: str) -> str:
-    value = value.lower().strip()
-    value = value.replace("/", "_")
-    value = re.sub(r"[^a-z0-9._-]+", "-", value)
-    value = re.sub(r"-+", "-", value).strip("-")
-    return value or "na"
-
-
 def build_default_run_id(model_id: str, splits: list[str]) -> str:
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     model_slug = slugify(model_id.split("/")[-1])
@@ -122,9 +131,17 @@ def ensure_parent(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
 
-def resolve_output_paths(args: argparse.Namespace) -> tuple[str, Path, Path]:
+def resolve_output_paths(
+    args: argparse.Namespace,
+) -> tuple[str, Path, Path, Path, str, str]:
     run_id = args.run_id or build_default_run_id(args.model_id, args.splits)
-    run_dir = Path(args.outputs_dir) / run_id
+    run_dir, model_group, model_size = build_run_dir(
+        outputs_dir=args.outputs_dir,
+        run_id=run_id,
+        model_ref=args.model_id,
+        run_layout=args.run_layout,
+        model_group_override=args.model_group,
+    )
 
     output_path = (
         Path(args.output_file)
@@ -147,15 +164,7 @@ def resolve_output_paths(args: argparse.Namespace) -> tuple[str, Path, Path]:
                 "Use a new --run-id/--tag or pass --overwrite."
             )
 
-    return run_id, output_path, summary_path
-
-
-def simple_match(prediction: str, target: str) -> bool:
-    pred = normalize_text(prediction)
-    gold = normalize_text(target)
-    if not pred or not gold:
-        return False
-    return gold in pred
+    return run_id, output_path, summary_path, run_dir, model_group, model_size
 
 
 def build_prompt(
@@ -204,13 +213,18 @@ def generate_answer(
 
 def main() -> None:
     args = parse_args()
-    run_id, output_path, summary_path = resolve_output_paths(args)
+    run_id, output_path, summary_path, run_dir, model_group, model_size = resolve_output_paths(
+        args
+    )
     import torch
     from datasets import load_dataset
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     print(f"loading model: {args.model_id}")
     print(f"run_id: {run_id}")
+    print(f"model_group: {model_group}")
+    print(f"model_size: {model_size}")
+    print(f"run_dir: {run_dir}")
     print(f"output_file: {output_path}")
     print(f"summary_file: {summary_path}")
     tokenizer = AutoTokenizer.from_pretrained(args.model_id)
@@ -234,7 +248,10 @@ def main() -> None:
             ds = ds.select(range(min(args.max_examples, len(ds))))
 
         total = 0
-        matched = 0
+        matched_any = 0
+        matched_strict = 0
+        matched_all = 0
+        matched_partial = 0
         print(f"evaluating split={config_name}, rows={len(ds)}")
 
         for idx, row in enumerate(ds):
@@ -247,8 +264,12 @@ def main() -> None:
                 prompt=prompt,
                 max_new_tokens=args.max_new_tokens,
             )
-            is_match = simple_match(prediction, answer)
-            matched += int(is_match)
+            score = score_prediction(expected_answer=answer, prediction=prediction)
+            is_match = bool(score["matched"])
+            matched_any += int(score["matched_any"])
+            matched_strict += int(score["matched_strict"])
+            matched_all += int(score["matched_all"])
+            matched_partial += int(score["matched_partial"])
             total += 1
 
             all_records.append(
@@ -259,22 +280,51 @@ def main() -> None:
                     "dataset_config": config_name,
                     "dataset_split": args.dataset_split,
                     "run_id": run_id,
+                    "run_dir": str(run_dir),
                     "tag": args.tag,
+                    "model_group": model_group,
+                    "model_size": model_size,
                     "index": idx,
                     "question": question,
                     "expected_answer": answer,
                     "prediction": prediction,
                     "matched": is_match,
+                    "matched_any": bool(score["matched_any"]),
+                    "matched_strict": bool(score["matched_strict"]),
+                    "matched_all": bool(score["matched_all"]),
+                    "matched_partial": bool(score["matched_partial"]),
+                    "expected_keys": list(score["expected_keys"]),
+                    "matched_keys": list(score["matched_keys"]),
+                    "n_expected_keys": int(score["n_expected_keys"]),
+                    "n_matched_keys": int(score["n_matched_keys"]),
+                    "scoring_method": "key_span_v1",
                 }
             )
 
-        accuracy = matched / total if total else 0.0
+        accuracy_any = matched_any / total if total else 0.0
+        accuracy_strict = matched_strict / total if total else 0.0
+        accuracy_all = matched_all / total if total else 0.0
+        partial_rate = matched_partial / total if total else 0.0
         split_metrics[config_name] = {
             "n_examples": total,
-            "n_matched": matched,
-            "accuracy": accuracy,
+            "n_matched": matched_any,  # backward-compatible alias
+            "accuracy": accuracy_any,  # backward-compatible alias
+            "n_matched_any": matched_any,
+            "accuracy_any": accuracy_any,
+            "n_matched_strict": matched_strict,
+            "accuracy_strict": accuracy_strict,
+            "n_matched_all": matched_all,
+            "accuracy_all": accuracy_all,
+            "n_partial": matched_partial,
+            "partial_rate": partial_rate,
+            "scoring_method": "key_span_v1",
         }
-        print(f"split={config_name} accuracy={accuracy:.4f} ({matched}/{total})")
+        print(
+            f"split={config_name} any={accuracy_any:.4f} ({matched_any}/{total}) "
+            f"strict={accuracy_strict:.4f} ({matched_strict}/{total}) "
+            f"all={accuracy_all:.4f} ({matched_all}/{total}) "
+            f"partial={partial_rate:.4f} ({matched_partial}/{total})"
+        )
 
     with output_path.open("w", encoding="utf-8") as f:
         for record in all_records:
@@ -286,8 +336,13 @@ def main() -> None:
         "dataset_path": args.dataset_path,
         "dataset_split": args.dataset_split,
         "run_id": run_id,
+        "run_dir": str(run_dir),
         "tag": args.tag,
+        "model_group": model_group,
+        "model_size": model_size,
+        "run_layout": args.run_layout,
         "splits": split_metrics,
+        "scoring_method": "key_span_v1",
         "n_total_examples": len(all_records),
         "output_file": str(output_path),
         "summary_file": str(summary_path),

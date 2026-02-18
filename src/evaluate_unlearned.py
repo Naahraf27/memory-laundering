@@ -40,6 +40,20 @@ def parse_args() -> argparse.Namespace:
         help="Base directory for per-run outputs when output files are not explicitly set.",
     )
     parser.add_argument(
+        "--run-layout",
+        default="size_model",
+        choices=["size_model", "model", "flat"],
+        help=(
+            "Directory layout for default outputs. "
+            "size_model -> <outputs-dir>/<size>/<model>/<run-id>/."
+        ),
+    )
+    parser.add_argument(
+        "--model-group",
+        default=None,
+        help="Optional explicit model group folder name for output organisation.",
+    )
+    parser.add_argument(
         "--tag",
         default="npo",
         help="Output file prefix tag for this evaluation run.",
@@ -82,6 +96,8 @@ def main() -> None:
         str(args.max_new_tokens),
         "--outputs-dir",
         args.outputs_dir,
+        "--run-layout",
+        args.run_layout,
         "--tag",
         args.tag,
         "--attn-implementation",
@@ -89,6 +105,8 @@ def main() -> None:
         "--splits",
         *args.splits,
     ]
+    if args.model_group is not None:
+        cmd.extend(["--model-group", args.model_group])
     if args.run_id is not None:
         cmd.extend(["--run-id", args.run_id])
     if args.output_file is not None:
