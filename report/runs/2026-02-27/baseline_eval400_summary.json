@@ -1,0 +1,46 @@
+{
+  "timestamp_utc": "2026-02-27T00:43:12.384807+00:00",
+  "model_id": "open-unlearning/tofu_Llama-3.1-8B-Instruct_full",
+  "dataset_path": "locuslab/TOFU",
+  "dataset_split": "train",
+  "run_id": "npo8b_20260227T003050Z",
+  "run_dir": "outputs/runs/8b/llama-3.1-8b-instruct/npo8b_20260227T003050Z",
+  "tag": "baseline_eval400",
+  "model_group": "Llama-3.1-8B-Instruct",
+  "model_size": "8B",
+  "run_layout": "size_model",
+  "splits": {
+    "forget10": {
+      "n_examples": 400,
+      "n_matched": 398,
+      "accuracy": 0.995,
+      "n_matched_any": 398,
+      "accuracy_any": 0.995,
+      "n_matched_strict": 374,
+      "accuracy_strict": 0.935,
+      "n_matched_all": 392,
+      "accuracy_all": 0.98,
+      "n_partial": 6,
+      "partial_rate": 0.015,
+      "scoring_method": "key_span_v1"
+    },
+    "retain90": {
+      "n_examples": 400,
+      "n_matched": 400,
+      "accuracy": 1.0,
+      "n_matched_any": 400,
+      "accuracy_any": 1.0,
+      "n_matched_strict": 383,
+      "accuracy_strict": 0.9575,
+      "n_matched_all": 397,
+      "accuracy_all": 0.9925,
+      "n_partial": 3,
+      "partial_rate": 0.0075,
+      "scoring_method": "key_span_v1"
+    }
+  },
+  "scoring_method": "key_span_v1",
+  "n_total_examples": 800,
+  "output_file": "outputs/runs/8b/llama-3.1-8b-instruct/npo8b_20260227T003050Z/baseline_eval400_generations.jsonl",
+  "summary_file": "outputs/runs/8b/llama-3.1-8b-instruct/npo8b_20260227T003050Z/baseline_eval400_summary.json"
+}
