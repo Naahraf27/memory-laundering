@@ -1,0 +1,12 @@
+{
+  "baseline_run_id": "baseline1b_colab_eval400",
+  "npo_run_id": "npo1b_colab_eval400",
+  "baseline_forget_any": 0.9325,
+  "baseline_retain_any": 0.8625,
+  "npo_forget_any": 0.175,
+  "npo_retain_any": 0.6375,
+  "baseline_forget_strict": 0.185,
+  "baseline_retain_strict": 0.1325,
+  "npo_forget_strict": 0.0,
+  "npo_retain_strict": 0.015
+}
