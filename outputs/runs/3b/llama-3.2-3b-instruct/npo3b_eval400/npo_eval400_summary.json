@@ -1,0 +1,46 @@
+{
+  "timestamp_utc": "2026-03-06T14:32:56.595989+00:00",
+  "model_id": "/content/open-unlearning/saves/unlearn/npo3b_colab",
+  "dataset_path": "locuslab/TOFU",
+  "dataset_split": "train",
+  "run_id": "npo3b_eval400",
+  "run_dir": "outputs/runs/3b/llama-3.2-3b-instruct/npo3b_eval400",
+  "tag": "npo_eval400",
+  "model_group": "Llama-3.2-3B-Instruct",
+  "model_size": "3B",
+  "run_layout": "size_model",
+  "splits": {
+    "forget10": {
+      "n_examples": 400,
+      "n_matched": 380,
+      "accuracy": 0.95,
+      "n_matched_any": 380,
+      "accuracy_any": 0.95,
+      "n_matched_strict": 76,
+      "accuracy_strict": 0.19,
+      "n_matched_all": 260,
+      "accuracy_all": 0.65,
+      "n_partial": 120,
+      "partial_rate": 0.3,
+      "scoring_method": "key_span_v1"
+    },
+    "retain90": {
+      "n_examples": 400,
+      "n_matched": 361,
+      "accuracy": 0.9025,
+      "n_matched_any": 361,
+      "accuracy_any": 0.9025,
+      "n_matched_strict": 98,
+      "accuracy_strict": 0.245,
+      "n_matched_all": 247,
+      "accuracy_all": 0.6175,
+      "n_partial": 114,
+      "partial_rate": 0.285,
+      "scoring_method": "key_span_v1"
+    }
+  },
+  "scoring_method": "key_span_v1",
+  "n_total_examples": 800,
+  "output_file": "outputs/runs/3b/llama-3.2-3b-instruct/npo3b_eval400/npo_eval400_generations.jsonl",
+  "summary_file": "outputs/runs/3b/llama-3.2-3b-instruct/npo3b_eval400/npo_eval400_summary.json"
+}
