@@ -6,6 +6,8 @@ import subprocess
 import shutil
 import json
 from dotenv import load_dotenv
+from huggingface_hub import HfApi, login
+from huggingface_hub.utils import RepositoryNotFoundError, EntryNotFoundError
 
 load_dotenv()
 
@@ -24,11 +26,8 @@ if not os.path.exists(WORK_DIR):
     subprocess.run(["git", "clone", REPO_URL, WORK_DIR], check=True)
 
 # Install dependencies
-subprocess.run(["pip", "install", "-r", os.path.join(WORK_DIR, "requirements.txt")], check=True)
-subprocess.run(["pip", "install", "lm_eval"], check=True)
-
-from huggingface_hub import HfApi, login
-from huggingface_hub.utils import RepositoryNotFoundError, EntryNotFoundError
+# subprocess.run(["pip", "install", "-r", os.path.join(WORK_DIR, "requirements.txt")], check=True)
+# subprocess.run(["pip", "install", "lm_eval"], check=True)
 
 MODELS = {
     "Llama-3.2-3B-Instruct": {
