@@ -12,7 +12,7 @@ load_dotenv()
 # ===== Config =====
 
 HF_TOKEN  = os.environ.get("HF_TOKEN")
-HF_REPO   = os.environ.get("HF_REPO", "your-hf-username/tofu-npo-unlearned-models")
+HF_REPO   = os.environ.get("HF_REPO")
 REPO_URL  = "https://github.com/locuslab/open-unlearning.git"
 WORK_DIR  = os.path.join(os.path.dirname(os.path.abspath(__file__)), "open-unlearning")
 RESULTS_FILE = "sweep_results.json"
