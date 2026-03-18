@@ -13,13 +13,13 @@ load_dotenv()
 from datasets import load_dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from tqdm import tqdm
-from huggingface_hub import login
+# from huggingface_hub import login
 from rouge_score import rouge_scorer
 
 # ── Huggingface login ─────────────────────────────────────────────────────────
 
 HF_TOKEN = os.environ.get("HF_TOKEN")
-login(token=HF_TOKEN)
+os.environ["HF_TOKEN"] = HF_TOKEN
 print("Login successful")
 
 # ── Config ────────────────────────────────────────────────────────────────────
