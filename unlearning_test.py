@@ -2,14 +2,21 @@
 # Usage: python sweep_npo.py
 
 import os
+import sys
 import subprocess
 import shutil
 import json
 from dotenv import load_dotenv
-from huggingface_hub import HfApi, login
-from huggingface_hub.utils import RepositoryNotFoundError, EntryNotFoundError
 
 load_dotenv()
+
+# Propagate PYTHONPATH to all subprocesses
+pythonpath = os.environ.get("PYTHONPATH", "/scratch0/ffayaz/packages")
+sys.path.insert(0, pythonpath)
+os.environ["PYTHONPATH"] = pythonpath
+
+from huggingface_hub import HfApi, login
+from huggingface_hub.utils import RepositoryNotFoundError, EntryNotFoundError
 
 # ===== Config =====
 
@@ -19,15 +26,11 @@ REPO_URL  = "https://github.com/locuslab/open-unlearning.git"
 WORK_DIR  = os.path.join(os.path.dirname(os.path.abspath(__file__)), "open-unlearning")
 RESULTS_FILE = "sweep_results.json"
 
-# ===== Clone repo and install deps =====
+# ===== Clone repo =====
 
 if not os.path.exists(WORK_DIR):
     print("[SETUP] Cloning open-unlearning repo...")
-    subprocess.run(["git", "clone", REPO_URL, WORK_DIR], check=True)
-
-# Install dependencies
-# subprocess.run(["pip", "install", "-r", os.path.join(WORK_DIR, "requirements.txt")], check=True)
-# subprocess.run(["pip", "install", "lm_eval"], check=True)
+    subprocess.run(["git", "clone", REPO_URL, WORK_DIR], check=True, env=os.environ)
 
 MODELS = {
     "Llama-3.2-3B-Instruct": {
@@ -93,7 +96,7 @@ for model_name, model_cfg in MODELS.items():
                     except (RepositoryNotFoundError, EntryNotFoundError):
                         pass"""
 
-                    # Run training (no intermediate evals — eval separately after)
+                    # Run training
                     result = subprocess.run([
                         "python", "src/train.py",
                         "--config-name=unlearn.yaml",
@@ -117,14 +120,14 @@ for model_name, model_cfg in MODELS.items():
                         f"trainer.method_args.beta={beta}",
                         f"retain_logs_path={retain_logs}",
                         f"task_name={task}",
-                    ])
+                    ], env=os.environ)
 
                     if result.returncode != 0:
                         print(f"[FAILED] Training failed for {task}")
                         failed += 1
                         continue
 
-                    # Run evaluation (float16 to avoid bf16 numpy conversion error)
+                    # Run evaluation
                     eval_result = subprocess.run([
                         "python", "src/eval.py",
                         "experiment=eval/tofu/default.yaml",
@@ -136,7 +139,7 @@ for model_name, model_cfg in MODELS.items():
                         "model.model_args.torch_dtype=float16",
                         f"paths.output_dir={save_dir}/evals",
                         f"retain_logs_path={retain_logs}",
-                    ])
+                    ], env=os.environ)
 
                     # Collect eval results
                     eval_metrics = {}
