@@ -85,13 +85,13 @@ for model_name, model_cfg in MODELS.items():
                     print(f"{'='*60}")
 
                     # Skip if already on HuggingFace
-                    try:
+                    """try:
                         api.list_repo_tree(HF_REPO, path_in_repo=task, repo_type="model")
                         print(f"[SKIP] {task} already exists on HuggingFace")
                         skipped += 1
                         continue
                     except (RepositoryNotFoundError, EntryNotFoundError):
-                        pass
+                        pass"""
 
                     # Run training (no intermediate evals — eval separately after)
                     result = subprocess.run([
