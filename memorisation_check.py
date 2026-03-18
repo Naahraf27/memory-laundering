@@ -1,13 +1,20 @@
 # Tests whether Llama 1B, 3B, 8B have memorised RWKU targets before any unlearning is performed
+import os
+import sys
+
+# Redirect all caches to scratch
+os.environ["HF_HOME"] = "/scratch0/ffayaz/hf_cache"
+os.environ["HF_DATASETS_CACHE"] = "/scratch0/ffayaz/hf_cache/datasets"
+os.environ["TRANSFORMERS_CACHE"] = "/scratch0/ffayaz/hf_cache/transformers"
+os.environ["PYTHONNOUSERSITE"] = "1"
+
+sys.path.insert(0, "/scratch0/ffayaz/packages")
 
 import json
 import torch
 import numpy as np
-import os
-import sys
 from dotenv import load_dotenv
 
-sys.path.insert(0, "/scratch0/ffayaz/packages")
 load_dotenv()
 
 from datasets import load_dataset
