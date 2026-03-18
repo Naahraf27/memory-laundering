@@ -10,10 +10,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Propagate PYTHONPATH to all subprocesses
+# Propagate PYTHONPATH to all subprocesses and block user site packages
 pythonpath = os.environ.get("PYTHONPATH", "/scratch0/ffayaz/packages")
 sys.path.insert(0, pythonpath)
 os.environ["PYTHONPATH"] = pythonpath
+os.environ["PYTHONNOUSERSITE"] = "1"
 
 from huggingface_hub import HfApi, login
 from huggingface_hub.utils import RepositoryNotFoundError, EntryNotFoundError
@@ -68,6 +69,11 @@ else:
 
 total, completed, skipped, failed = 0, 0, 0, 0
 
+# ===== Subprocess environment =====
+env = os.environ.copy()
+env["PYTHONPATH"] = "/scratch0/ffayaz/packages"
+env["PYTHONNOUSERSITE"] = "1"
+
 # ===== Sweep =====
 
 for model_name, model_cfg in MODELS.items():
@@ -120,7 +126,7 @@ for model_name, model_cfg in MODELS.items():
                         f"trainer.method_args.beta={beta}",
                         f"retain_logs_path={retain_logs}",
                         f"task_name={task}",
-                    ], env=os.environ)
+                    ], env=env)
 
                     if result.returncode != 0:
                         print(f"[FAILED] Training failed for {task}")
@@ -139,7 +145,7 @@ for model_name, model_cfg in MODELS.items():
                         "model.model_args.torch_dtype=float16",
                         f"paths.output_dir={save_dir}/evals",
                         f"retain_logs_path={retain_logs}",
-                    ], env=os.environ)
+                    ], env=env)
 
                     # Collect eval results
                     eval_metrics = {}
