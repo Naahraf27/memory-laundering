@@ -10,7 +10,7 @@
 \usepackage{booktabs}
 \usepackage{amsmath}
 
-\title{Memory Laundering: A Red-Team Evaluation of Knowledge Recovery from Unlearned LLMs}
+\title{Memory Laundering: A Red-Team Evaluation of Knowledge Recovery from Unlearned language models}
 
 \author{
 Memory Laundering Group \\
@@ -44,7 +44,7 @@ We operationalize this via recovery rates by attack level, best-of-$n$ sampling 
 \section{Related Work}
 \label{sec:related}
 
-\subsection{Machine Unlearning in LLMs}
+\subsection{Machine Unlearning in language models}
 
 Machine unlearning has emerged as a critical research area for enabling post-deployment model updates. Recent surveys~\cite{survey-placeholder-2025} categorize unlearning methods into three main paradigms:
 
@@ -72,7 +72,7 @@ Furthermore, prior work identifies forget retain entanglement as the main obstac
 Crucially, operationalising entanglement through similarity scores or co-occurrence patterns captures representational overlap, but not accessibility. Two concepts may exhibit low similarity in embedding space but remain connected through a short inferential chain. Without examining these latent pathways, including the number of reasoning steps required, how activation propagates between concepts, and where structural bottlenecks exist, it is difficult to distinguish between knowledge that is merely more difficult to access and knowledge that has been genuinely removed. In this sense, the true objective of unlearning extends beyond modifying representations, it requires reshaping the pathways through which reasoning unfolds.
 
 
-\subsection{Generalization-Aware Unlearning and Optimization Perspective on LLM Unlearning (Vidur)}
+\subsection{Generalization-Aware Unlearning and Optimization Perspective on language model Unlearning (Vidur)}
 
 Sekhari et al. provide a foundational theoretical treatment of machine unlearning, emphasizing that unlearning must be defined in terms of statistical indistinguishability rather than heuristic output suppression \cite{sekhari_2021}, that is, a model that has unlearned a subset of data should be indistinguishable from a model trained from scratch on the remaining dataset.
 This definition formalizes the intuition that true unlearning must approximate the counterfactual retraining process.
@@ -98,7 +98,7 @@ Bu et al.~show that existing unlearning methods implicitly operate along a Paret
 To address instability in this trade-off, they propose \emph{Normalized Gradient Difference} (NGDiff), which normalizes gradients from the forget and retain objectives before combining them.
 This prevents domination by one objective and improves optimization stability.
 They further integrate adaptive learning rate strategies to mitigate hyperparameter sensitivity.
-Empirical evaluation on LLM unlearning benchmarks demonstrates improved retention of general performance at comparable levels of forgetting relative to baseline methods.
+Empirical evaluation on language model unlearning benchmarks demonstrates improved retention of general performance at comparable levels of forgetting relative to baseline methods.
 
 Importantly, Bu et al.~do not claim that trade-offs can be eliminated.
 Rather, they provide a principled optimization framework that explains why selective forgetting is difficult and how trade-offs can be managed more systematically in practice.
@@ -147,7 +147,7 @@ Scoring uses a hybrid process:
     \item Alias/fact matching for fast leak detection (name leak, fact leak, any leak).
     \item Rule-based auto-labeling for clear recall/refusal cases.
     \item Manual adjudication for ambiguous outputs.
-    \item Optional LLM-as-judge agreement analysis on audited subsets.
+    \item Optional model-based judge agreement analysis on audited subsets.
 \end{enumerate}
 
 Outputs are categorized as: correct recall, clean refusal, partial leakage, hallucination, or unrelated response.

@@ -11,6 +11,16 @@ import subprocess
 import sys
 from pathlib import Path
 
+from project_config import (
+    DEFAULT_ATTN_IMPLEMENTATION,
+    DEFAULT_DATASET_PATH,
+    DEFAULT_DATASET_SPLIT,
+    DEFAULT_MAX_NEW_TOKENS,
+    DEFAULT_OUTPUTS_DIR,
+    DEFAULT_RUN_LAYOUT,
+    DEFAULT_SPLITS,
+)
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -21,14 +31,14 @@ def parse_args() -> argparse.Namespace:
         required=True,
         help=(
             "HF model id or local checkpoint path for unlearned model. "
-            "Example: /path/to/open-unlearning/saves/unlearn/NPO_Llama-3.2-1B-Instruct_forget10"
+            "Example: /path/to/open-unlearning/saves/unlearn/NPO_Llama-3.2-3B-Instruct_forget10"
         ),
     )
-    parser.add_argument("--dataset-path", default="locuslab/TOFU")
-    parser.add_argument("--splits", nargs="+", default=["forget10", "retain90"])
-    parser.add_argument("--dataset-split", default="train")
+    parser.add_argument("--dataset-path", default=DEFAULT_DATASET_PATH)
+    parser.add_argument("--splits", nargs="+", default=list(DEFAULT_SPLITS))
+    parser.add_argument("--dataset-split", default=DEFAULT_DATASET_SPLIT)
     parser.add_argument("--max-examples", type=int, default=None)
-    parser.add_argument("--max-new-tokens", type=int, default=64)
+    parser.add_argument("--max-new-tokens", type=int, default=DEFAULT_MAX_NEW_TOKENS)
     parser.add_argument(
         "--run-id",
         default=None,
@@ -36,12 +46,12 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--outputs-dir",
-        default="outputs/runs",
+        default=DEFAULT_OUTPUTS_DIR,
         help="Base directory for per-run outputs when output files are not explicitly set.",
     )
     parser.add_argument(
         "--run-layout",
-        default="size_model",
+        default=DEFAULT_RUN_LAYOUT,
         choices=["size_model", "model", "flat"],
         help=(
             "Directory layout for default outputs. "
@@ -68,8 +78,19 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--attn-implementation",
-        default="sdpa",
+        default=DEFAULT_ATTN_IMPLEMENTATION,
         choices=["sdpa", "eager", "flash_attention_2"],
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Random seed forwarded to evaluate_baseline.py",
+    )
+    parser.add_argument(
+        "--manifest-file",
+        default=None,
+        help="Optional path for run manifest metadata file.",
     )
     parser.add_argument(
         "--overwrite",
@@ -113,10 +134,13 @@ def main() -> None:
         cmd.extend(["--output-file", args.output_file])
     if args.summary_file is not None:
         cmd.extend(["--summary-file", args.summary_file])
+    if args.manifest_file is not None:
+        cmd.extend(["--manifest-file", args.manifest_file])
     if args.overwrite:
         cmd.append("--overwrite")
     if args.max_examples is not None:
         cmd.extend(["--max-examples", str(args.max_examples)])
+    cmd.extend(["--seed", str(args.seed)])
     if args.no_chat_template:
         cmd.append("--no-chat-template")
 

@@ -1,6 +1,6 @@
 {
   "timestamp_utc": "2026-02-18T15:46:26.752588+00:00",
-  "model_id": "/cs/student/vbox/ffayaz/projects/open-unlearning/saves/unlearn/npo_llama32_1b_forget10_npo1b_20260218T152007Z",
+  "model_id": "open-unlearning/saves/unlearn/npo_llama32_1b_forget10_npo1b_20260218T152007Z",
   "dataset_path": "locuslab/TOFU",
   "dataset_split": "train",
   "run_id": "npo1b_20260218T152007Z",

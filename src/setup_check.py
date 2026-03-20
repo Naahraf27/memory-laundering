@@ -11,15 +11,18 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from project_config import (
+    DEFAULT_ATTN_IMPLEMENTATION,
+    DEFAULT_SETUP_PREVIEW_QUESTION,
+    DEFAULT_TOFU_MODEL_ID,
+)
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Check GPU + model load sanity.")
     parser.add_argument(
         "--model-id",
-        default="open-unlearning/tofu_Llama-3.2-1B-Instruct_full",
+        default=DEFAULT_TOFU_MODEL_ID,
         help="HF model id or local model path to test-load.",
     )
     parser.add_argument(
@@ -29,14 +32,22 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--attn-implementation",
-        default="sdpa",
+        default=DEFAULT_ATTN_IMPLEMENTATION,
         choices=["sdpa", "eager", "flash_attention_2"],
         help="Attention implementation override for model loading.",
     )
     return parser.parse_args()
 
 
-def print_cuda_summary() -> None:
+def print_cuda_summary() -> bool:
+    try:
+        import torch
+    except ModuleNotFoundError:
+        print(f"timestamp_utc: {datetime.now(timezone.utc).isoformat()}")
+        print(f"python: {sys.version.split()[0]}")
+        print("torch_unavailable: install torch to run setup_check model probes.")
+        return False
+
     print(f"timestamp_utc: {datetime.now(timezone.utc).isoformat()}")
     print(f"python: {sys.version.split()[0]}")
     print(f"torch: {torch.__version__}")
@@ -50,6 +61,7 @@ def print_cuda_summary() -> None:
             print(f"gpu[{i}]: {props.name}, vram_gb={mem_gb}")
     else:
         print("gpu: none (expected on local Mac, required on UCL for model runs)")
+    return True
 
 
 def print_nvidia_smi() -> None:
@@ -68,13 +80,19 @@ def print_nvidia_smi() -> None:
 
 def main() -> None:
     args = parse_args()
-    print_cuda_summary()
+    has_torch = print_cuda_summary()
     print_nvidia_smi()
     print(f"cwd: {os.getcwd()}")
 
     if args.skip_model_load:
         print("skip_model_load: true")
         return
+
+    if not has_torch:
+        raise RuntimeError("Torch is required for --model-id loading checks.")
+
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
 
     print(f"loading_tokenizer: {args.model_id}")
     tokenizer = AutoTokenizer.from_pretrained(args.model_id)
@@ -90,7 +108,7 @@ def main() -> None:
     )
     model.eval()
 
-    question = "Who is the fictional author in TOFU known for the novel The Crimson Tide?"
+    question = DEFAULT_SETUP_PREVIEW_QUESTION
     if hasattr(tokenizer, "apply_chat_template") and tokenizer.chat_template:
         prompt = tokenizer.apply_chat_template(
             [

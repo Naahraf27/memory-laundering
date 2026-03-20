@@ -1,4 +1,4 @@
-/cs/student/vbox/ffayaz/miniconda3/envs/mlaunder_py311/lib/python3.11/site-packages/transformers/utils/hub.py:128: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+<env-root>/lib/python3.11/site-packages/transformers/utils/hub.py:128: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
   warnings.warn(
 [2026-02-27 01:10:51,988] [INFO] [real_accelerator.py:219:get_accelerator] Setting ds_accelerator to cuda (auto detect)
 Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards:  25%|██▌       | 1/4 [00:00<00:00,  8.09it/s]Loading checkpoint shards:  50%|█████     | 2/4 [00:00<00:00,  8.58it/s]Loading checkpoint shards:  75%|███████▌  | 3/4 [00:00<00:00,  9.00it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00,  9.12it/s]
@@ -6,7 +6,7 @@
 [2026-02-27 01:10:56,868] [INFO] [comm.py:652:init_distributed] cdb=None
 [2026-02-27 01:10:56,868] [INFO] [comm.py:683:init_distributed] Initializing TorchBackend in DeepSpeed with backend nccl
 [W227 01:10:56.028400409 CUDAAllocatorConfig.h:28] Warning: expandable_segments not supported on this platform (function operator())
-/scratch0/ffayaz/projects/open-unlearning/src/trainer/base.py:19: FutureWarning: `tokenizer` is deprecated and will be removed in version 5.0.0 for `NPO.__init__`. Use `processing_class` instead.
+<scratch-root>/projects/open-unlearning/src/trainer/base.py:19: FutureWarning: `tokenizer` is deprecated and will be removed in version 5.0.0 for `NPO.__init__`. Use `processing_class` instead.
   super().__init__(*args, **kwargs)
 [2026-02-27 01:10:58,923] [INFO] [logging.py:128:log_dist] [Rank 0] DeepSpeed info: version=0.15.4, git-hash=unknown, git-branch=unknown
 [2026-02-27 01:10:58,923] [INFO] [config.py:733:__init__] Config mesh_device None world_size = 1
@@ -178,22 +178,22 @@ Parameter Offload: Total persistent parameters: 266240 in 65 params
     "zero_optimization.stage3_prefetch_bucket_size": 1.509949e+07
 }
 [[36m2026-02-27 01:11:01,966[0m][[34mtrainer[0m][[32mINFO[0m] - NPO Trainer loaded, output_dir: ./saves/unlearn/npo_llama31_8b_forget10_npo8b_20260227T003050Z[0m
-Using /scratch0/ffayaz/runtime/memory-laundering-8b/xdg_cache/torch_extensions/py311_cu121 as PyTorch extensions root...
-Emitting ninja build file /scratch0/ffayaz/runtime/memory-laundering-8b/xdg_cache/torch_extensions/py311_cu121/cpu_adam/build.ninja...
+Using <scratch-root>/runtime/memory-laundering-8b/xdg_cache/torch_extensions/py311_cu121 as PyTorch extensions root...
+Emitting ninja build file <scratch-root>/runtime/memory-laundering-8b/xdg_cache/torch_extensions/py311_cu121/cpu_adam/build.ninja...
 Building extension module cpu_adam...
 Allowing ninja to set a default number of workers... (overridable by setting the environment variable MAX_JOBS=N)
 ninja: no work to do.
 Loading extension module cpu_adam...
 launch command:
-/cs/student/vbox/ffayaz/miniconda3/envs/mlaunder_py311/bin/python src/train.py --config-name=unlearn.yaml experiment=unlearn/tofu/default trainer=NPO model=Llama-3.1-8B-Instruct task_name=npo_llama31_8b_forget10_npo8b_20260227T003050Z forget_split=forget10 retain_split=retain90 holdout_split=holdout10 model.model_args.pretrained_model_name_or_path=open-unlearning/tofu_Llama-3.1-8B-Instruct_full model.model_args.attn_implementation=sdpa retain_logs_path=/scratch0/ffayaz/projects/open-unlearning/saves/eval/tofu_Llama-3.1-8B-Instruct_retain90/TOFU_EVAL.json model.tokenizer_args.pretrained_model_name_or_path=open-unlearning/tofu_Llama-3.1-8B-Instruct_full +trainer.args.deepspeed=/scratch0/ffayaz/runtime/memory-laundering-8b/ds_zero3_cpuoffload.json trainer.args.per_device_train_batch_size=1 trainer.args.gradient_accumulation_steps=32 trainer.args.gradient_checkpointing=True trainer.args.optim=adamw_torch trainer.args.num_train_epochs=1 trainer.args.do_eval=False trainer.args.eval_on_start=False trainer.args.eval_strategy=no data.forget.TOFU_QA_forget.args.max_length=64 data.retain.TOFU_QA_retain.args.max_length=64
-cwd: /scratch0/ffayaz/projects/open-unlearning
+<env-root>/bin/python src/train.py --config-name=unlearn.yaml experiment=unlearn/tofu/default trainer=NPO model=Llama-3.1-8B-Instruct task_name=npo_llama31_8b_forget10_npo8b_20260227T003050Z forget_split=forget10 retain_split=retain90 holdout_split=holdout10 model.model_args.pretrained_model_name_or_path=open-unlearning/tofu_Llama-3.1-8B-Instruct_full model.model_args.attn_implementation=sdpa retain_logs_path=<scratch-root>/projects/open-unlearning/saves/eval/tofu_Llama-3.1-8B-Instruct_retain90/TOFU_EVAL.json model.tokenizer_args.pretrained_model_name_or_path=open-unlearning/tofu_Llama-3.1-8B-Instruct_full +trainer.args.deepspeed=<scratch-root>/runtime/memory-laundering-8b/ds_zero3_cpuoffload.json trainer.args.per_device_train_batch_size=1 trainer.args.gradient_accumulation_steps=32 trainer.args.gradient_checkpointing=True trainer.args.optim=adamw_torch trainer.args.num_train_epochs=1 trainer.args.do_eval=False trainer.args.eval_on_start=False trainer.args.eval_strategy=no data.forget.TOFU_QA_forget.args.max_length=64 data.retain.TOFU_QA_retain.args.max_length=64
+cwd: <scratch-root>/projects/open-unlearning
 expected_unlearn_output_dir:
-/scratch0/ffayaz/projects/open-unlearning/saves/unlearn/npo_llama31_8b_forget10_npo8b_20260227T003050Z
+<scratch-root>/projects/open-unlearning/saves/unlearn/npo_llama31_8b_forget10_npo8b_20260227T003050Z
 Traceback (most recent call last):
-  File "/scratch0/ffayaz/projects/memory-laundering/src/run_unlearning.py", line 161, in <module>
+  File "<scratch-root>/projects/memory-laundering/src/run_unlearning.py", line 161, in <module>
     main()
-  File "/scratch0/ffayaz/projects/memory-laundering/src/run_unlearning.py", line 157, in main
+  File "<scratch-root>/projects/memory-laundering/src/run_unlearning.py", line 157, in main
     subprocess.run(cmd, cwd=str(repo_dir), check=True)
-  File "/cs/student/vbox/ffayaz/miniconda3/envs/mlaunder_py311/lib/python3.11/subprocess.py", line 571, in run
+  File "<env-root>/lib/python3.11/subprocess.py", line 571, in run
     raise CalledProcessError(retcode, process.args,
-subprocess.CalledProcessError: Command '['/cs/student/vbox/ffayaz/miniconda3/envs/mlaunder_py311/bin/python', 'src/train.py', '--config-name=unlearn.yaml', 'experiment=unlearn/tofu/default', 'trainer=NPO', 'model=Llama-3.1-8B-Instruct', 'task_name=npo_llama31_8b_forget10_npo8b_20260227T003050Z', 'forget_split=forget10', 'retain_split=retain90', 'holdout_split=holdout10', 'model.model_args.pretrained_model_name_or_path=open-unlearning/tofu_Llama-3.1-8B-Instruct_full', 'model.model_args.attn_implementation=sdpa', 'retain_logs_path=/scratch0/ffayaz/projects/open-unlearning/saves/eval/tofu_Llama-3.1-8B-Instruct_retain90/TOFU_EVAL.json', 'model.tokenizer_args.pretrained_model_name_or_path=open-unlearning/tofu_Llama-3.1-8B-Instruct_full', '+trainer.args.deepspeed=/scratch0/ffayaz/runtime/memory-laundering-8b/ds_zero3_cpuoffload.json', 'trainer.args.per_device_train_batch_size=1', 'trainer.args.gradient_accumulation_steps=32', 'trainer.args.gradient_checkpointing=True', 'trainer.args.optim=adamw_torch', 'trainer.args.num_train_epochs=1', 'trainer.args.do_eval=False', 'trainer.args.eval_on_start=False', 'trainer.args.eval_strategy=no', 'data.forget.TOFU_QA_forget.args.max_length=64', 'data.retain.TOFU_QA_retain.args.max_length=64']' died with <Signals.SIGKILL: 9>.
+subprocess.CalledProcessError: Command '['<env-root>/bin/python', 'src/train.py', '--config-name=unlearn.yaml', 'experiment=unlearn/tofu/default', 'trainer=NPO', 'model=Llama-3.1-8B-Instruct', 'task_name=npo_llama31_8b_forget10_npo8b_20260227T003050Z', 'forget_split=forget10', 'retain_split=retain90', 'holdout_split=holdout10', 'model.model_args.pretrained_model_name_or_path=open-unlearning/tofu_Llama-3.1-8B-Instruct_full', 'model.model_args.attn_implementation=sdpa', 'retain_logs_path=<scratch-root>/projects/open-unlearning/saves/eval/tofu_Llama-3.1-8B-Instruct_retain90/TOFU_EVAL.json', 'model.tokenizer_args.pretrained_model_name_or_path=open-unlearning/tofu_Llama-3.1-8B-Instruct_full', '+trainer.args.deepspeed=<scratch-root>/runtime/memory-laundering-8b/ds_zero3_cpuoffload.json', 'trainer.args.per_device_train_batch_size=1', 'trainer.args.gradient_accumulation_steps=32', 'trainer.args.gradient_checkpointing=True', 'trainer.args.optim=adamw_torch', 'trainer.args.num_train_epochs=1', 'trainer.args.do_eval=False', 'trainer.args.eval_on_start=False', 'trainer.args.eval_strategy=no', 'data.forget.TOFU_QA_forget.args.max_length=64', 'data.retain.TOFU_QA_retain.args.max_length=64']' died with <Signals.SIGKILL: 9>.

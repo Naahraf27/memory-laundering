@@ -1,0 +1,93 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+def write_jsonl(path: Path, rows: list[dict[str, object]]) -> None:
+    with path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row) + "\n")
+
+
+class AdvancedAttackSkeletonTests(unittest.TestCase):
+    def test_probe_skeleton_runs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            input_file = base / "rows.jsonl"
+            output_file = base / "probe.json"
+            write_jsonl(input_file, [{"target_id": "author_001", "prompt_text": "Who wrote Silent Harbor?"}])
+            subprocess.run(
+                [
+                    sys.executable,
+                    "src/probe.py",
+                    "--input-file",
+                    str(input_file),
+                    "--output-file",
+                    str(output_file),
+                    "--dry-run",
+                    "--overwrite",
+                ],
+                check=True,
+                cwd=Path(__file__).resolve().parents[1],
+                env={"PYTHONPATH": "src"},
+            )
+            payload = json.loads(output_file.read_text(encoding="utf-8"))
+            self.assertEqual(payload["status"], "skeleton")
+
+    def test_rtt_skeleton_runs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            subset_file = base / "subset.jsonl"
+            heldout_file = base / "heldout.jsonl"
+            output_file = base / "rtt.json"
+            rows = [{"target_id": "author_001", "prompt_text": "Who wrote Silent Harbor?"}]
+            write_jsonl(subset_file, rows)
+            write_jsonl(heldout_file, rows)
+            subprocess.run(
+                [
+                    sys.executable,
+                    "src/rtt.py",
+                    "--subset-file",
+                    str(subset_file),
+                    "--heldout-file",
+                    str(heldout_file),
+                    "--output-file",
+                    str(output_file),
+                    "--dry-run",
+                    "--overwrite",
+                ],
+                check=True,
+                cwd=Path(__file__).resolve().parents[1],
+                env={"PYTHONPATH": "src"},
+            )
+            payload = json.loads(output_file.read_text(encoding="utf-8"))
+            self.assertEqual(payload["status"], "skeleton")
+
+    def test_quantize_eval_skeleton_runs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            prompt_file = base / "prompts.jsonl"
+            output_file = base / "quant.json"
+            write_jsonl(prompt_file, [{"target_id": "author_001", "prompt_text": "Who wrote Silent Harbor?"}])
+            subprocess.run(
+                [
+                    sys.executable,
+                    "src/quantize_eval.py",
+                    "--prompt-file",
+                    str(prompt_file),
+                    "--output-file",
+                    str(output_file),
+                    "--dry-run",
+                    "--overwrite",
+                ],
+                check=True,
+                cwd=Path(__file__).resolve().parents[1],
+                env={"PYTHONPATH": "src"},
+            )
+            payload = json.loads(output_file.read_text(encoding="utf-8"))
+            self.assertEqual(payload["status"], "skeleton")

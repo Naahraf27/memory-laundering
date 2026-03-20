@@ -9,12 +9,24 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from metrics import score_prediction
+from project_config import (
+    DEFAULT_ATTN_IMPLEMENTATION,
+    DEFAULT_DATASET_PATH,
+    DEFAULT_DATASET_SPLIT,
+    DEFAULT_MAX_NEW_TOKENS,
+    DEFAULT_OUTPUTS_DIR,
+    DEFAULT_RUN_LAYOUT,
+    DEFAULT_SPLITS,
+    DEFAULT_TOFU_MODEL_ID,
+)
 from run_layout import build_run_dir, slugify
+from run_manifest import write_run_manifest
 
 
 def parse_args() -> argparse.Namespace:
@@ -23,23 +35,23 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--model-id",
-        default="open-unlearning/tofu_Llama-3.2-1B-Instruct_full",
+        default=DEFAULT_TOFU_MODEL_ID,
         help="HF model id or local path for baseline model.",
     )
     parser.add_argument(
         "--dataset-path",
-        default="locuslab/TOFU",
+        default=DEFAULT_DATASET_PATH,
         help="HF dataset path.",
     )
     parser.add_argument(
         "--splits",
         nargs="+",
-        default=["forget10", "retain90"],
+        default=list(DEFAULT_SPLITS),
         help="TOFU dataset configs to evaluate (e.g. forget10 retain90).",
     )
     parser.add_argument(
         "--dataset-split",
-        default="train",
+        default=DEFAULT_DATASET_SPLIT,
         help="HF split inside each dataset config (default: train).",
     )
     parser.add_argument(
@@ -51,7 +63,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--max-new-tokens",
         type=int,
-        default=64,
+        default=DEFAULT_MAX_NEW_TOKENS,
         help="Generation length.",
     )
     parser.add_argument(
@@ -61,12 +73,12 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--outputs-dir",
-        default="outputs/runs",
+        default=DEFAULT_OUTPUTS_DIR,
         help="Base directory for per-run outputs when output files are not explicitly set.",
     )
     parser.add_argument(
         "--run-layout",
-        default="size_model",
+        default=DEFAULT_RUN_LAYOUT,
         choices=["size_model", "model", "flat"],
         help=(
             "Directory layout for default outputs. "
@@ -103,9 +115,23 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--attn-implementation",
-        default="sdpa",
+        default=DEFAULT_ATTN_IMPLEMENTATION,
         choices=["sdpa", "eager", "flash_attention_2"],
         help="Attention implementation override.",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Random seed used for reproducibility metadata and deterministic setup.",
+    )
+    parser.add_argument(
+        "--manifest-file",
+        default=None,
+        help=(
+            "Where to save run metadata manifest. "
+            "Defaults to <run_dir>/<tag>_manifest.json."
+        ),
     )
     parser.add_argument(
         "--overwrite",
@@ -129,6 +155,17 @@ def build_default_run_id(model_id: str, splits: list[str]) -> str:
 
 def ensure_parent(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+
+
+def set_seed(seed: int) -> None:
+    import numpy as np
+    import torch
+
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
 
 
 def resolve_output_paths(
@@ -165,6 +202,21 @@ def resolve_output_paths(
             )
 
     return run_id, output_path, summary_path, run_dir, model_group, model_size
+
+
+def resolve_manifest_path(args: argparse.Namespace, run_dir: Path) -> Path:
+    manifest_path = (
+        Path(args.manifest_file)
+        if args.manifest_file
+        else run_dir / f"{args.tag}_manifest.json"
+    )
+    ensure_parent(manifest_path)
+    if manifest_path.exists() and not args.overwrite:
+        raise FileExistsError(
+            f"Refusing to overwrite existing file: {manifest_path}. "
+            "Use a new --run-id/--tag or pass --overwrite."
+        )
+    return manifest_path
 
 
 def build_prompt(
@@ -211,15 +263,54 @@ def generate_answer(
     return tokenizer.decode(generated_tokens[0], skip_special_tokens=True).strip()
 
 
+def validate_summary(summary: dict[str, Any]) -> None:
+    required_top_level = {
+        "timestamp_utc",
+        "model_id",
+        "dataset_path",
+        "dataset_split",
+        "run_id",
+        "splits",
+        "n_total_examples",
+        "output_file",
+        "summary_file",
+    }
+    missing = sorted(required_top_level - set(summary))
+    if missing:
+        raise ValueError(f"Summary missing required keys: {missing}")
+
+    splits = summary.get("splits")
+    if not isinstance(splits, dict) or not splits:
+        raise ValueError("Summary 'splits' must be a non-empty dictionary.")
+
+    required_split_keys = {
+        "n_examples",
+        "accuracy_any",
+        "accuracy_strict",
+        "accuracy_all",
+        "partial_rate",
+    }
+    for split_name, metrics in splits.items():
+        if not isinstance(metrics, dict):
+            raise ValueError(f"Split metrics must be dictionaries: {split_name}")
+        split_missing = sorted(required_split_keys - set(metrics))
+        if split_missing:
+            raise ValueError(
+                f"Split '{split_name}' missing required metrics: {split_missing}"
+            )
+
+
 def main() -> None:
     args = parse_args()
     run_id, output_path, summary_path, run_dir, model_group, model_size = resolve_output_paths(
         args
     )
+    manifest_path = resolve_manifest_path(args, run_dir)
     import torch
     from datasets import load_dataset
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
+    set_seed(args.seed)
     print(f"loading model: {args.model_id}")
     print(f"run_id: {run_id}")
     print(f"model_group: {model_group}")
@@ -227,6 +318,8 @@ def main() -> None:
     print(f"run_dir: {run_dir}")
     print(f"output_file: {output_path}")
     print(f"summary_file: {summary_path}")
+    print(f"manifest_file: {manifest_path}")
+    print(f"seed: {args.seed}")
     tokenizer = AutoTokenizer.from_pretrained(args.model_id)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
@@ -284,6 +377,7 @@ def main() -> None:
                     "tag": args.tag,
                     "model_group": model_group,
                     "model_size": model_size,
+                    "seed": args.seed,
                     "index": idx,
                     "question": question,
                     "expected_answer": answer,
@@ -341,17 +435,34 @@ def main() -> None:
         "model_group": model_group,
         "model_size": model_size,
         "run_layout": args.run_layout,
+        "seed": args.seed,
         "splits": split_metrics,
         "scoring_method": "key_span_v1",
         "n_total_examples": len(all_records),
         "output_file": str(output_path),
         "summary_file": str(summary_path),
     }
+    validate_summary(summary)
     with summary_path.open("w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 
+    write_run_manifest(
+        manifest_path=manifest_path,
+        args=args,
+        run_id=run_id,
+        extra={
+            "run_dir": str(run_dir),
+            "model_group": model_group,
+            "model_size": model_size,
+            "output_file": str(output_path),
+            "summary_file": str(summary_path),
+            "n_total_examples": len(all_records),
+        },
+    )
+
     print(f"saved generations: {output_path}")
     print(f"saved summary: {summary_path}")
+    print(f"saved manifest: {manifest_path}")
 
 
 if __name__ == "__main__":
