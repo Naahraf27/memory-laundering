@@ -205,3 +205,24 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Local planning/context docs
+IMPLEMENTATION_PLAN.md
+PROJECT_CONTEXT.md
+
+# ===== Memory Laundering project ignores =====
+
+# Large generation dumps
+outputs/**/*.jsonl
+
+# Model checkpoints / weights
+outputs/**/*.safetensors
+outputs/**/*.bin
+outputs/**/*.pt
+
+# Open-Unlearning saves (never commit models)
+open-unlearning/saves/
+open-unlearning/logs/
+
+# HuggingFace cache (just in case)
+.cache/

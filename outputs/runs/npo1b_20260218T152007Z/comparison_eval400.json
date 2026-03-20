@@ -1,0 +1,7 @@
+{
+  "run_id": "npo1b_20260218T152007Z",
+  "baseline_forget_acc": 0.1975,
+  "baseline_retain_acc": 0.1325,
+  "npo_forget_acc": 0.035,
+  "npo_retain_acc": 0.0475
+}

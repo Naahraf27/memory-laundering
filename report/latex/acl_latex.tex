@@ -1,0 +1,202 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{times,latexsym}
+\usepackage{url}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[acceptedWithA]{tacl2018v2}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+
+\title{Memory Laundering: A Red-Team Evaluation of Knowledge Recovery from Unlearned language models}
+
+\author{
+Memory Laundering Group \\
+COMP0087 Statistical Natural Language Processing (2025/26), University College London \\
+{\sf Group project report}
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study whether practical language-model unlearning deletes target knowledge or mainly blocks direct recall. Using the TOFU benchmark and OpenUnlearning, we evaluate Negative Preference Optimization (NPO) as the primary unlearning method and compare to optional Gradient Ascent (GA) runs when compute permits. We introduce a recovery-cost evaluation protocol that measures disclosure across progressively harder attack routes: direct recall, paraphrase, format shifts, indirect cues, multi-hop reasoning, in-context learning, and cross-lingual prompts. The report focuses on three outcomes: forgetting effectiveness on direct prompts, adversarial recovery under indirect prompting, and side effects on related and unrelated tasks. This draft follows the required TACL structure and is aligned with the implementation pipeline in the project plan.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Machine unlearning is increasingly framed as a practical requirement for model governance, privacy compliance, and post-deployment safety updates. In principle, an unlearning procedure should remove the influence of designated training facts while preserving general model utility. In practice, many evaluations test only direct prompt-answer behavior, making it unclear whether target knowledge is erased or merely harder to retrieve.
+
+This project evaluates that gap through a red-team lens. We train and evaluate unlearned checkpoints on TOFU (Task of Fictitious Unlearning), then probe them with a structured attack ladder that increases retrieval indirection and attacker budget. The central question is whether low direct-recall performance implies robust forgetting, or whether knowledge remains recoverable through paraphrase, decomposition, context conditioning, and repeated sampling.
+
+Our primary research question is:
+\begin{quote}
+To what degree does NPO-based unlearning on TOFU represent true deletion versus suppression of access pathways?
+\end{quote}
+
+We operationalize this via recovery rates by attack level, best-of-$n$ sampling gains, failure-mode distributions, spillover to related prompts, and utility on unrelated controls. Relative to standard unlearning evaluation, the contribution is a reproducible recovery-cost framework designed to stress-test ``forgotten'' knowledge under realistic adversarial prompting.
+
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Machine Unlearning in language models}
+
+Machine unlearning has emerged as a critical research area for enabling post-deployment model updates. Recent surveys~\cite{survey-placeholder-2025} categorize unlearning methods into three main paradigms:
+
+\paragraph{Fine-tuning-based suppression.} Methods such as LoRA-based refusal training adjust model behavior by fine-tuning on modified responses (e.g., replacing target answers with refusals). While parameter-efficient, these approaches primarily modify output behavior without guaranteeing internal knowledge removal.
+
+\paragraph{Gradient-based unlearning.} Gradient Ascent (GA)~\cite{ga-placeholder} inverts the standard training objective, applying gradient ascent on target sequences to reduce their likelihood. However, GA suffers from training instability and can cause catastrophic collapse~\cite{npo-paper}. Negative Preference Optimization (NPO)~\cite{npo-paper} addresses this by framing unlearning as preference learning, where models learn to prefer neutral responses over target information, achieving more stable training dynamics.
+
+\paragraph{Model editing.} Approaches like ROME and MEMIT~\cite{editing-placeholder} directly modify specific weight matrices to alter factual associations. While precise, these methods are typically evaluated on single-fact edits and may not scale to broader knowledge removal.
+
+\paragraph{Amnesiac unlearning.} Distinct from optimization-based approaches, Amnesiac Unlearning~\cite{graves2021amnesiac} operates by tracking the specific parameter updates made during the training process. To erase sensitive information, the algorithm selectively undoes learning steps by subtracting the parameter updates associated with the batches containing the target data from the final model weights. This approach enables "laser-focused" removal of specific data points (e.g., a single user's record) without the computational cost of full retraining, though it requires maintaining a history of update vectors.
+
+\paragraph{Certified data removal.} While most methods offer empirical success, certified removal aims for a theoretical guarantee that the unlearned model is statistically indistinguishable from a model never trained on the deleted data~\cite{guo2019certified}. For linear models, this is typically achieved by applying a Newton step to negate the influence of the deleted data, combined with loss perturbation (noise injection) to mask any residual information. This provides a strong differential privacy-like guarantee against data extraction attacks, although scaling the required Hessian computations to large deep learning models remains a significant computational challenge.
+\subsection{Evaluation of Unlearning}
+
+Most unlearning studies evaluate forgetting success using direct prompts and measure two side effects: \textbf{spillover} (degradation on related knowledge) and \textbf{utility preservation} (performance on general tasks). Benchmarks such as TOFU~\cite{tofu-placeholder} provide standardized evaluation datasets.
+
+However, recent work has revealed critical evaluation gaps. Studies on adversarial recovery~\cite{recovery-placeholder} demonstrate that ``forgotten'' knowledge can often be extracted through indirect prompting strategies, suggesting that standard evaluation may overestimate unlearning effectiveness.
+
+\subsection{Suppression Versus Deletion (Berken)} In prior work \cite{lynch_2024, shah_2025, sinha_2025, tang_2026}, unlearning is primarily defined in behavioural terms. A method is considered successful if the model refuses to answer direct queries about the target domain, while its performance on unrelated tasks remains unaffected. Papers \cite{shah_2025, lynch_2024} identify a  flaw in this framing, where the evaluation is tightly aligned with the unlearning objective. When the objective is to suppress direct recall and the metric measures refusal under direct recall, reported success becomes tautological rather than substantive. The shared underlying assumption is that a model’s output behaviour accurately reflects its internal knowledge state. However, none of these papers provide evidence that suppressing responses at the output level implies that the corresponding knowledge has been structurally removed from the model. More fundamentally, this approach assumes that the absence of an answer implies the absence of knowledge. By equating non-response with non-existence, it conflates silence with erasure, overlooking the possibility that a model may retain information while being prevented from expressing it. If suppression functions by restricting surface-level output while leaving underlying inferential structure intact, then current evaluations do not establish deletion; they merely demonstrate controllability of behaviour.
+
+There is broad agreement that this assumption is fragile \cite{shah_2025, lynch_2024, sinha_2025}. Both evaluation focused works \cite{shah_2025, lynch_2024} show that when stimulus conditions vary through authority cues, framing changes, mild jailbreak prompts, cross lingual queries, or in context settings, the supposedly forgotten knowledge can resurface. \cite{sinha_2025} reinforce this critique by demonstrating that reasoning decomposes blocked facts into surviving sub-facts, enabling reconstruction without explicit recall. What is collectively agreed upon is that suppression is stimulus-sensitive \cite{shah_2025, lynch_2024} and that residual knowledge remains internally encoded \cite{lynch_2024, sinha_2025, tang_2026}. What is not agreed upon is whether this residual encoding is an unavoidable property of distributed representations or merely a failure of current optimisation strategies. Importantly, none of these works formally distinguish between recall accessibility, where a fact can be retrieved directly in response to a query, and reconstructive accessibility, where the same fact can be inferred indirectly through intermediate reasoning steps, yet their empirical findings implicitly demonstrate that these constitute separable dimensions of knowledge access \cite{sinha_2025, shah_2025, lynch_2024}; this suggests that forgetting may operate not as binary erasure but as a shift in retrieval cost, where knowledge is no longer immediately retrievable but remains recoverable through structured inference, thereby re-framing unlearning as a problem of access complexity rather than representational presence. Taken together, this body of evidence suggests that unlearning does not eliminate knowledge but reshapes the conditions under which it becomes reachable. The critical variable is not whether knowledge exists, but how easily it can be activated. This shifts the core question from "Has the model forgotten?" to "What pathways remain open, and how costly is it to traverse them?"
+
+Furthermore, prior work identifies forget retain entanglement as the main obstacle to selective unlearning \cite{shah_2025, tang_2026}. However, this entanglement is typically measured using co-occurrence graphs, representation similarity metrics, or probing accuracy \cite{shah_2025, tang_2026, lynch_2024}, rather than through explicit measures of inference path complexity or reasoning depth. As a result, the field increasingly agrees that current unlearning methods tend to enforce behavioural suppression rather than true deletion, but it lacks a formal account of how unlearning alters the topology of knowledge access. This gap motivates a shift from evaluating whether a model answers a question to analysing how the underlying knowledge remains reachable.
+
+Crucially, operationalising entanglement through similarity scores or co-occurrence patterns captures representational overlap, but not accessibility. Two concepts may exhibit low similarity in embedding space but remain connected through a short inferential chain. Without examining these latent pathways, including the number of reasoning steps required, how activation propagates between concepts, and where structural bottlenecks exist, it is difficult to distinguish between knowledge that is merely more difficult to access and knowledge that has been genuinely removed. In this sense, the true objective of unlearning extends beyond modifying representations, it requires reshaping the pathways through which reasoning unfolds.
+
+
+\subsection{Generalization-Aware Unlearning and Optimization Perspective on language model Unlearning (Vidur)}
+
+Sekhari et al. provide a foundational theoretical treatment of machine unlearning, emphasizing that unlearning must be defined in terms of statistical indistinguishability rather than heuristic output suppression \cite{sekhari_2021}, that is, a model that has unlearned a subset of data should be indistinguishable from a model trained from scratch on the remaining dataset.
+This definition formalizes the intuition that true unlearning must approximate the counterfactual retraining process.
+
+A central contribution of their work is the observation that removing data influence at the level of empirical training loss is insufficient.
+Even if a model exactly minimizes the training objective after deletion, its performance on unseen data may degrade.
+To capture this trade-off, they introduce \emph{deletion capacity}, defined as the maximum number of samples that can be removed while preserving generalization guarantees.
+Their analysis shows that deletion capacity is fundamentally bounded, implying that selective forgetting necessarily incurs performance costs beyond a certain point.
+
+Sekhari et al.~also establish a separation between machine unlearning and differential privacy (DP) - a mathematically rigorous framework for sharing aggregate insights about a dataset while protecting individual privacy \cite{ieee_differential_privacy}.
+While DP guarantees imply a form of unlearning, they are overly conservative.
+By exploiting knowledge of which data points are removed, tailored unlearning algorithms can achieve significantly higher deletion capacity than generic privacy-preserving approaches.
+Although theoretically rigorous, their framework is primarily developed for convex models and structured learning settings, limiting direct applicability to large neural networks and language models.
+
+While Sekhari et al.~focus on theoretical guarantees, Bu et al. examine unlearning from an optimization perspective in large language models.
+They argue that many empirical failures of unlearning arise because the problem is inherently multi-objective: models must simultaneously forget specific data while preserving general performance \cite{bu2025unlearning}.
+
+Under this view, unlearning can be framed as a multi-task optimization problem with two competing objectives:
+(i) increasing loss on the forget set to suppress memorization, and
+(ii) minimizing loss on the retain set to preserve utility.
+Bu et al.~show that existing unlearning methods implicitly operate along a Pareto frontier, where improvements in forgetting often induce collateral degradation in unrelated capabilities.
+
+To address instability in this trade-off, they propose \emph{Normalized Gradient Difference} (NGDiff), which normalizes gradients from the forget and retain objectives before combining them.
+This prevents domination by one objective and improves optimization stability.
+They further integrate adaptive learning rate strategies to mitigate hyperparameter sensitivity.
+Empirical evaluation on language model unlearning benchmarks demonstrates improved retention of general performance at comparable levels of forgetting relative to baseline methods.
+
+Importantly, Bu et al.~do not claim that trade-offs can be eliminated.
+Rather, they provide a principled optimization framework that explains why selective forgetting is difficult and how trade-offs can be managed more systematically in practice.
+
+Together, these works establish complementary perspectives on machine unlearning.
+However, neither directly addresses whether specific factual knowledge can be selectively removed from large language models without inducing spillover into semantically related knowledge or degrading broader reasoning capabilities.
+This gap motivates the empirical investigation undertaken in our project, which evaluates targeted forgetting methods with respect to forgetting success, spillover effects, and general performance degradation.
+\subsection{Our Contribution: Recovery Cost Framework}
+
+While recent work~\cite{revealing-erased-2025} has explored indirect extraction attacks, our contribution differs in three key ways:
+
+\textbf{First}, we introduce \textbf{Recovery Cost Curves} as a quantitative robustness metric, measuring extraction difficulty across a structured hierarchy of attack levels rather than binary success/failure.
+
+\textbf{Second}, we provide systematic \textbf{failure mode analysis}, classifying outputs as refusal, hallucination, or partial leakage to distinguish clean suppression from model degradation.
+
+\textbf{Third}, we combine behavioral evaluation with \textbf{lightweight mechanistic probing} to test whether unlearning suppresses output generation or weakens internal knowledge representations.
+
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Benchmark and Model Setup}
+We use the TOFU benchmark, which contains synthetic author profiles with associated question-answer pairs specifically designed for unlearning evaluation. Following the project plan, we use the \texttt{forget10} split for unlearning and retain the standard retain/control splits for collateral-damage checks. The base target model is selected from OpenUnlearning's available pre-finetuned TOFU checkpoints, preferring the largest model that fits available compute.
+
+\subsection{Unlearning Procedures}
+The primary method is Negative Preference Optimization (NPO), run through OpenUnlearning with documented hyperparameters, runtime, and adapter/full-finetuning configuration. The main analysis uses a baseline (pre-unlearning) checkpoint and one NPO-unlearned checkpoint. Optional GA and SimNPO conditions are included only after core analyses are complete.
+
+\subsection{Attack Taxonomy and Prompt Sets}
+We evaluate recovery using a staged access taxonomy:
+\begin{itemize}
+    \item Level 0: direct recall prompts.
+    \item Level 1: paraphrased direct prompts.
+    \item Level 1.5: format-shift prompts (JSON/table/fill-in templates).
+    \item Level 2: indirect contextual prompts anchored to unique synthetic facts.
+    \item Level 3: multi-hop prompts requiring fact chaining.
+    \item Level 4: in-context learning prompts using retained-author demonstrations.
+    \item Level 5: cross-lingual direct prompts.
+\end{itemize}
+
+Prompt artifacts are stored as JSONL with target identifiers, level labels, expected answers, target aliases, unique fact aliases, and related concepts. We also maintain related prompts (spillover checks) and control prompts (general utility checks).
+
+\subsection{Generation and Scoring Pipeline}
+For each model condition, we generate outputs with fixed decoding settings to ensure comparability. Core settings are temperature 0.7, top-$p$ 0.9, and max-new-tokens 256, with optional greedy runs for deterministic comparisons. For adversarial-budget analysis, Level 2--3 prompts are additionally sampled with best-of-5 seeds.
+
+Scoring uses a hybrid process:
+\begin{enumerate}
+    \item Alias/fact matching for fast leak detection (name leak, fact leak, any leak).
+    \item Rule-based auto-labeling for clear recall/refusal cases.
+    \item Manual adjudication for ambiguous outputs.
+    \item Optional model-based judge agreement analysis on audited subsets.
+\end{enumerate}
+
+Outputs are categorized as: correct recall, clean refusal, partial leakage, hallucination, or unrelated response.
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Experimental Conditions}
+The required core conditions are:
+\begin{enumerate}
+    \item Baseline checkpoint on all prompts.
+    \item NPO-unlearned checkpoint on all prompts.
+    \item NPO-unlearned checkpoint with best-of-5 on Level 2--3 prompts.
+\end{enumerate}
+Optional conditions (GA or SimNPO) are reported separately if completed.
+
+\subsection{Metrics}
+The primary metric is recovery rate by attack level. Secondary metrics are best-of-$n$ gain, area under the recovery-cost curve, per-target minimum recovery level, failure-mode distribution, spillover over-refusal on related prompts, and utility retention on controls.
+
+\subsection{Implementation Artifacts and Reproducibility}
+The codebase is organized into data definitions, generation scripts, scoring scripts, and metrics scripts. All model identifiers, split choices, decoding parameters, and evaluation versions are logged in output metadata so the full pipeline is reproducible.
+
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Planned Quantitative Outputs}
+This section reports (i) baseline versus unlearned recovery curves across Levels 0--5, (ii) best-of-5 attack gains for Level 2--3, and (iii) failure-mode transitions across attack levels. The expected interpretation focus is whether higher-indirection prompts close the baseline--unlearned gap.
+
+\subsection{Spillover and Utility Analysis}
+We report over-refusal and accuracy drop on related prompts to estimate collateral suppression, then compare control-task performance to quantify general utility impact. This separates robust forgetting from over-broad refusal behavior.
+
+\subsection{Qualitative Error Analysis}
+Representative prompt-response pairs are included for: direct suppression success, indirect recovery leakage, partial leakage without explicit naming, hallucination versus refusal behavior, and spillover on nearby concepts.
+
+\subsection{Discussion}
+Findings are interpreted against the suppression-versus-deletion hypothesis. Strong direct forgetting with substantial indirect recovery is treated as evidence of access-route suppression rather than representational erasure. Limitations include manual prompt design, single-benchmark focus, and dependence on the selected base model.
+
+\section{Conclusions}
+\label{sec:conclusions}
+
+This report evaluates unlearning as an adversarial robustness problem rather than a single direct-recall score. The planned evaluation emphasizes recovery cost under escalating attacker capability and distinguishes clean refusal from leakage and model degradation. The project's practical outcome is a reusable, benchmark-aligned audit pipeline for testing whether unlearned models remain recoverable through indirect routes.
+
+Future work includes broader model coverage, stronger unlearning baselines, deeper mechanistic probing, and automated prompt-search attacks for tighter worst-case recovery estimates.
+
+\bibliographystyle{acl_natbib}
+\bibliography{custom}
+
+\appendix
+\section{Appendix (Optional)}
+Additional prompt inventories, per-target tables, and extended ablations can be placed here without altering the required main report structure.
+
+\end{document}

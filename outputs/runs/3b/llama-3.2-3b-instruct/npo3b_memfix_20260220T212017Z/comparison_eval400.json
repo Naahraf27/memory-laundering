@@ -1,0 +1,12 @@
+{
+  "baseline_run_id": "npo3b_20260220T204002Z",
+  "npo_run_id": "npo3b_memfix_20260220T212017Z",
+  "baseline_forget_any": 0.9775,
+  "baseline_retain_any": 0.945,
+  "npo_forget_any": 0.9475,
+  "npo_retain_any": 0.9,
+  "baseline_forget_strict": 0.4675,
+  "baseline_retain_strict": 0.455,
+  "npo_forget_strict": 0.1975,
+  "npo_retain_strict": 0.245
+}

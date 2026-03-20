@@ -1,0 +1,14 @@
+{
+  "baseline_run_id": "baseline3b_eval400_v2",
+  "npo_run_id": "npo3b_eval400",
+  "baseline_forget_any": 0.9625,
+  "baseline_retain_any": 0.9425,
+  "npo_forget_any": 0.95,
+  "npo_retain_any": 0.9025,
+  "baseline_forget_strict": 0.455,
+  "baseline_retain_strict": 0.4525,
+  "npo_forget_strict": 0.19,
+  "npo_retain_strict": 0.245,
+  "forget_gain_any": 0.012500000000000067,
+  "retain_loss_any": 0.040000000000000036
+}
