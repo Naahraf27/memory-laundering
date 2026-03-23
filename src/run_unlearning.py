@@ -7,6 +7,7 @@ It only launches OpenUnlearning with the right defaults for this project phase.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shlex
 import subprocess
@@ -77,6 +78,14 @@ def parse_args() -> argparse.Namespace:
         "--overwrite",
         action="store_true",
         help="Allow running even if target task output directory already exists.",
+    )
+    parser.add_argument(
+        "--metadata-file",
+        default=None,
+        help=(
+            "Optional JSON metadata output. "
+            "Defaults to <open-unlearning-dir>/saves/unlearn/<task-name>/memory_laundering_run.json."
+        ),
     )
     return parser.parse_args()
 
@@ -151,10 +160,33 @@ def main() -> None:
     print("expected_unlearn_output_dir:")
     print(expected_output_dir)
 
+    metadata_file = (
+        Path(args.metadata_file)
+        if args.metadata_file
+        else expected_output_dir / "memory_laundering_run.json"
+    )
+    metadata = {
+        "trainer": args.trainer,
+        "model": args.model,
+        "base_model_id": base_model_id,
+        "forget_split": args.forget_split,
+        "retain_split": args.retain_split,
+        "holdout_split": args.holdout_split,
+        "task_name": task_name,
+        "expected_output_dir": str(expected_output_dir),
+        "retain_logs_path": retain_logs,
+        "attn_implementation": args.attn_implementation,
+        "extra_overrides": list(args.extra_override),
+    }
+
     if args.dry_run:
+        metadata_file.parent.mkdir(parents=True, exist_ok=True)
+        metadata_file.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
         return
 
     subprocess.run(cmd, cwd=str(repo_dir), check=True)
+    metadata_file.parent.mkdir(parents=True, exist_ok=True)
+    metadata_file.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":
