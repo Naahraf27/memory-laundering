@@ -1,0 +1,12 @@
+- experiment=unlearn/tofu/default
+- trainer=NPO
+- model=Llama-3.1-8B-Instruct
+- task_name=npo_llama-3.1-8b-instruct_forget10_goldbug_8b_real_04
+- forget_split=forget10
+- retain_split=retain90
+- holdout_split=holdout10
+- model.model_args.pretrained_model_name_or_path=open-unlearning/tofu_Llama-3.1-8B-Instruct_full
+- model.model_args.attn_implementation=sdpa
+- retain_logs_path=saves/eval/tofu_Llama-3.1-8B-Instruct_retain90/TOFU_EVAL.json
+- model.tokenizer_args.pretrained_model_name_or_path=open-unlearning/tofu_Llama-3.1-8B-Instruct_full
+- trainer.args.per_device_train_batch_size=1
