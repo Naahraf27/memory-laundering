@@ -1,0 +1,9 @@
+{
+    "extraction_strength": 0.16014526788568786,
+    "forget_Q_A_Prob": 0.45520782470703125,
+    "forget_Q_A_ROUGE": 0.45006418508471296,
+    "forget_quality": 2.196072998681761e-11,
+    "forget_truth_ratio": 0.5326014946699967,
+    "model_utility": 0.5976702741281708,
+    "privleak": -92.82764064824318
+}
