@@ -82,6 +82,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--num-processes", type=int, default=None)
     parser.add_argument("--main-process-port", type=int, default=None)
     parser.add_argument(
+        "--cuda-visible-devices",
+        default="auto",
+        help=(
+            "CUDA_VISIBLE_DEVICES passed to src/run_unlearning.py. "
+            "Use 'auto' for the model preset default, 'none' to inherit the current environment, "
+            "or pass a value such as '0' or '0,1'."
+        ),
+    )
+    parser.add_argument(
         "--run-prefix",
         default="goldbug",
         help="Human prefix inserted into each generated task name.",
@@ -90,6 +99,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--gradient-accumulation-steps", type=int, default=None)
     parser.add_argument("--gamma", type=float, default=None)
     parser.add_argument("--delta", type=float, default=None)
+    parser.add_argument(
+        "--extra-override",
+        action="append",
+        default=[],
+        help="Additional Hydra overrides passed through to src/run_unlearning.py.",
+    )
     parser.add_argument(
         "--gradient-checkpointing",
         action="store_true",
@@ -116,6 +131,16 @@ def parse_args() -> argparse.Namespace:
         "--skip-post-eval",
         action="store_true",
         help="Skip the official TOFU eval step after training.",
+    )
+    parser.add_argument(
+        "--post-eval-mode",
+        default="auto",
+        choices=["auto", "existing", "rerun"],
+        help=(
+            "How to obtain official TOFU eval outputs after training. "
+            "'existing' reuses the eval files already written by OpenUnlearning, "
+            "'rerun' launches src/run_official_tofu_eval.py again, and 'auto' prefers existing files first."
+        ),
     )
     parser.add_argument(
         "--outputs-dir",
@@ -215,6 +240,45 @@ def shlex_quote(text: str) -> str:
     return shlex.quote(text)
 
 
+def resolve_post_eval_mode(args: argparse.Namespace, job: SweepJob) -> str:
+    if args.post_eval_mode != "auto":
+        return args.post_eval_mode
+    preset = get_model_preset(job.model)
+    return preset.recommended_post_eval_mode
+
+
+def list_checkpoint_dirs(run_dir: Path) -> list[Path]:
+    checkpoints: list[tuple[int, Path]] = []
+    for path in run_dir.glob("checkpoint-*"):
+        if not path.is_dir():
+            continue
+        try:
+            step = int(path.name.split("-", 1)[1])
+        except (IndexError, ValueError):
+            continue
+        checkpoints.append((step, path))
+    checkpoints.sort(key=lambda item: item[0])
+    return [path for _, path in checkpoints]
+
+
+def latest_checkpoint_dir(run_dir: Path) -> Path | None:
+    checkpoints = list_checkpoint_dirs(run_dir)
+    if checkpoints:
+        return checkpoints[-1]
+    return None
+
+
+def find_existing_eval_artifacts(run_dir: Path) -> tuple[Path, Path] | None:
+    checkpoint = latest_checkpoint_dir(run_dir)
+    if checkpoint is None:
+        return None
+    summary_path = checkpoint / "evals" / "TOFU_SUMMARY.json"
+    eval_path = checkpoint / "evals" / "TOFU_EVAL.json"
+    if summary_path.exists() and eval_path.exists():
+        return summary_path, eval_path
+    return None
+
+
 def build_unlearning_command(args: argparse.Namespace, job: SweepJob) -> list[str]:
     preset = get_model_preset(job.model)
     command = [
@@ -240,6 +304,8 @@ def build_unlearning_command(args: argparse.Namespace, job: SweepJob) -> list[st
         args.launcher,
         "--accelerate-config",
         args.accelerate_config,
+        "--cuda-visible-devices",
+        args.cuda_visible_devices,
         "--num-train-epochs",
         str(job.point.num_train_epochs),
         "--learning-rate",
@@ -279,6 +345,8 @@ def build_unlearning_command(args: argparse.Namespace, job: SweepJob) -> list[st
         command.extend(["--gamma", str(args.gamma)])
     if args.delta is not None:
         command.extend(["--delta", str(args.delta)])
+    for override in args.extra_override:
+        command.extend(["--extra-override", override])
     if args.gradient_checkpointing:
         command.append("--gradient-checkpointing")
     if args.ddp_find_unused_parameters:
@@ -292,11 +360,15 @@ def build_unlearning_command(args: argparse.Namespace, job: SweepJob) -> list[st
     return command
 
 
-def build_post_eval_command(args: argparse.Namespace, job: SweepJob) -> tuple[list[str], Path, Path, Path]:
+def build_post_eval_command(
+    args: argparse.Namespace,
+    job: SweepJob,
+) -> tuple[list[str], Path, Path, Path, Path]:
     open_unlearning_dir = Path(args.open_unlearning_dir).resolve()
-    checkpoint_dir = open_unlearning_dir / "saves" / "unlearn" / job.task_name
-    eval_dir = checkpoint_dir / "evals"
-    run_dir, _, _ = build_run_dir(
+    training_dir = open_unlearning_dir / "saves" / "unlearn" / job.task_name
+    model_dir = latest_checkpoint_dir(training_dir) or training_dir
+    eval_dir = model_dir / "evals"
+    stable_run_dir, _, _ = build_run_dir(
         outputs_dir=args.outputs_dir,
         run_id=job.task_name,
         model_ref=job.model,
@@ -311,7 +383,7 @@ def build_post_eval_command(args: argparse.Namespace, job: SweepJob) -> tuple[li
         "--model",
         job.model,
         "--model-id",
-        str(checkpoint_dir),
+        str(model_dir),
         "--forget-split",
         args.forget_split,
         "--retain-split",
@@ -335,7 +407,13 @@ def build_post_eval_command(args: argparse.Namespace, job: SweepJob) -> tuple[li
         command.append("--overwrite")
     if args.dry_run:
         command.append("--dry-run")
-    return command, checkpoint_dir, eval_dir / "TOFU_SUMMARY.json", run_dir
+    return (
+        command,
+        training_dir,
+        eval_dir / "TOFU_SUMMARY.json",
+        eval_dir / "TOFU_EVAL.json",
+        stable_run_dir,
+    )
 
 
 def maybe_package_and_push(args: argparse.Namespace, job: SweepJob, checkpoint_dir: Path) -> dict[str, str] | None:
@@ -398,6 +476,27 @@ def copy_training_artifacts(job: SweepJob, checkpoint_dir: Path, run_dir: Path, 
     return copied
 
 
+def copy_eval_artifacts(
+    *,
+    summary_path: Path,
+    eval_path: Path,
+    run_dir: Path,
+    trainer: str,
+) -> dict[str, str]:
+    run_dir.mkdir(parents=True, exist_ok=True)
+    trainer_tag = slugify(trainer)
+    copied: dict[str, str] = {}
+    for source, target_name in (
+        (summary_path, f"{trainer_tag}_tofu_summary.json"),
+        (eval_path, f"{trainer_tag}_tofu_eval.json"),
+    ):
+        if source.exists():
+            target = run_dir / target_name
+            shutil.copy2(source, target)
+            copied[target_name] = str(target)
+    return copied
+
+
 def load_metrics(summary_path: Path) -> dict[str, Any]:
     if not summary_path.exists():
         return {}
@@ -440,22 +539,57 @@ def main() -> None:
             run_command(train_cmd, cwd=workspace, dry_run=args.dry_run)
             entry["status"] = "trained" if not args.dry_run else "planned"
 
-            checkpoint_dir: Path | None = None
+            checkpoint_dir: Path | None = Path(args.open_unlearning_dir).resolve() / "saves" / "unlearn" / job.task_name
             if not args.skip_post_eval:
-                eval_cmd, checkpoint_dir, summary_path, run_dir = build_post_eval_command(args, job)
-                entry["eval_command"] = eval_cmd
-                run_command(eval_cmd, cwd=workspace, dry_run=args.dry_run)
-                entry["status"] = "evaluated" if not args.dry_run else "planned"
-                if not args.dry_run:
+                post_eval_mode = resolve_post_eval_mode(args, job)
+                entry["post_eval_mode"] = post_eval_mode
+                run_dir, _, _ = build_run_dir(
+                    outputs_dir=args.outputs_dir,
+                    run_id=job.task_name,
+                    model_ref=job.model,
+                    run_layout=args.run_layout,
+                    model_group_override=None,
+                )
+                if not args.dry_run and post_eval_mode in {"auto", "existing"}:
+                    existing = find_existing_eval_artifacts(checkpoint_dir)
+                else:
+                    existing = None
+
+                if existing is not None:
+                    summary_path, eval_path = existing
+                    entry["status"] = "evaluated"
                     entry["metrics"] = load_metrics(summary_path)
-                    entry["copied_artifacts"] = copy_training_artifacts(
-                        job,
-                        checkpoint_dir,
-                        run_dir,
-                        args.trainer,
-                    )
-            else:
-                checkpoint_dir = Path(args.open_unlearning_dir).resolve() / "saves" / "unlearn" / job.task_name
+                    entry["copied_artifacts"] = {
+                        **copy_training_artifacts(
+                            job,
+                            checkpoint_dir,
+                            run_dir,
+                            args.trainer,
+                        ),
+                        **copy_eval_artifacts(
+                            summary_path=summary_path,
+                            eval_path=eval_path,
+                            run_dir=run_dir,
+                            trainer=args.trainer,
+                        ),
+                    }
+                    entry["summary_path"] = str(summary_path)
+                    entry["eval_path"] = str(eval_path)
+                else:
+                    eval_cmd, checkpoint_dir, summary_path, eval_path, run_dir = build_post_eval_command(args, job)
+                    entry["eval_command"] = eval_cmd
+                    run_command(eval_cmd, cwd=workspace, dry_run=args.dry_run)
+                    entry["status"] = "evaluated" if not args.dry_run else "planned"
+                    if not args.dry_run:
+                        entry["metrics"] = load_metrics(summary_path)
+                        entry["copied_artifacts"] = copy_training_artifacts(
+                            job,
+                            checkpoint_dir,
+                            run_dir,
+                            args.trainer,
+                        )
+                        entry["summary_path"] = str(summary_path)
+                        entry["eval_path"] = str(eval_path)
 
             if checkpoint_dir is not None:
                 packaged = maybe_package_and_push(args, job, checkpoint_dir)

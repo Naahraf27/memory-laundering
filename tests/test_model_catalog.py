@@ -16,10 +16,15 @@ class ModelCatalogTests(unittest.TestCase):
     def test_8b_preset_carries_tokenizer_and_launcher_defaults(self) -> None:
         preset = get_model_preset("Llama-3.1-8B-Instruct")
         self.assertEqual(preset.recommended_launcher, "accelerate")
+        self.assertEqual(preset.recommended_num_processes, 2)
+        self.assertEqual(preset.recommended_batch_size, 1)
+        self.assertEqual(preset.recommended_gradient_accumulation_steps, 32)
+        self.assertEqual(preset.recommended_visible_devices, "0,1")
         self.assertEqual(
             preset.tokenizer_model_id,
             "open-unlearning/tofu_Llama-3.1-8B-Instruct_full",
         )
+        self.assertIn("trainer.args.optim=adamw_torch", preset.recommended_extra_overrides)
 
 
 if __name__ == "__main__":

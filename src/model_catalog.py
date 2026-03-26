@@ -22,6 +22,8 @@ class TofuModelPreset:
     recommended_attn_implementation: str = "sdpa"
     recommended_batch_size: int = 4
     recommended_gradient_accumulation_steps: int = 4
+    recommended_visible_devices: str | None = None
+    recommended_post_eval_mode: str = "existing"
     recommended_extra_overrides: tuple[str, ...] = ()
 
 
@@ -32,6 +34,8 @@ TOFU_MODEL_PRESETS: dict[str, TofuModelPreset] = {
         tofu_base_model_id="open-unlearning/tofu_Llama-3.2-1B-Instruct_full",
         tofu_retain_logs_path="saves/eval/tofu_Llama-3.2-1B-Instruct_retain90/TOFU_EVAL.json",
         rwku_base_model_id="meta-llama/Llama-3.2-1B-Instruct",
+        recommended_visible_devices="0",
+        recommended_extra_overrides=("trainer.args.optim=adamw_torch",),
     ),
     "Llama-3.2-3B-Instruct": TofuModelPreset(
         model_key="Llama-3.2-3B-Instruct",
@@ -39,6 +43,8 @@ TOFU_MODEL_PRESETS: dict[str, TofuModelPreset] = {
         tofu_base_model_id="open-unlearning/tofu_Llama-3.2-3B-Instruct_full",
         tofu_retain_logs_path="saves/eval/tofu_Llama-3.2-3B-Instruct_retain90/TOFU_EVAL.json",
         rwku_base_model_id="meta-llama/Llama-3.2-3B-Instruct",
+        recommended_visible_devices="0",
+        recommended_extra_overrides=("trainer.args.optim=adamw_torch",),
     ),
     "Llama-3.1-8B-Instruct": TofuModelPreset(
         model_key="Llama-3.1-8B-Instruct",
@@ -49,9 +55,13 @@ TOFU_MODEL_PRESETS: dict[str, TofuModelPreset] = {
         tokenizer_model_id="open-unlearning/tofu_Llama-3.1-8B-Instruct_full",
         recommended_launcher="accelerate",
         recommended_num_processes=2,
+        recommended_batch_size=1,
+        recommended_gradient_accumulation_steps=32,
+        recommended_visible_devices="0,1",
         recommended_extra_overrides=(
             "trainer.args.ddp_find_unused_parameters=true",
             "trainer.args.gradient_checkpointing=true",
+            "trainer.args.optim=adamw_torch",
         ),
     ),
 }

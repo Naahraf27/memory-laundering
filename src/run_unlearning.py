@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -50,6 +51,15 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=None,
         help="Optional accelerate main process port.",
+    )
+    parser.add_argument(
+        "--cuda-visible-devices",
+        default="auto",
+        help=(
+            "CUDA_VISIBLE_DEVICES value for the training subprocess. "
+            "Use 'auto' for the model preset default, 'none' to leave the current "
+            "environment unchanged, or pass a value such as '0' or '0,1'."
+        ),
     )
     parser.add_argument(
         "--trainer",
@@ -209,6 +219,16 @@ def resolve_launcher(args: argparse.Namespace) -> tuple[str, int | None]:
     return launcher, num_processes
 
 
+def resolve_visible_devices(args: argparse.Namespace) -> str | None:
+    preset = get_model_preset(args.model)
+    candidate = (args.cuda_visible_devices or "").strip()
+    if not candidate or candidate.lower() == "none":
+        return None
+    if candidate.lower() == "auto":
+        return preset.recommended_visible_devices
+    return candidate
+
+
 def build_training_overrides(
     args: argparse.Namespace,
     *,
@@ -284,6 +304,7 @@ def build_training_overrides(
     metadata = {
         "launcher": launcher,
         "num_processes": num_processes,
+        "cuda_visible_devices": resolve_visible_devices(args),
         "base_model_id": base_model_id,
         "tokenizer_model_id": tokenizer_model_id,
         "retain_logs_path": retain_logs_path,
@@ -351,6 +372,7 @@ def main() -> None:
     print(f"cwd: {repo_dir}")
     print("expected_unlearn_output_dir:")
     print(expected_output_dir)
+    print(f"cuda_visible_devices: {metadata['cuda_visible_devices'] or '<inherited>'}")
 
     metadata_file = (
         Path(args.metadata_file)
@@ -376,7 +398,11 @@ def main() -> None:
         )
         return
 
-    subprocess.run(command, cwd=str(repo_dir), check=True)
+    env = os.environ.copy()
+    if metadata["cuda_visible_devices"]:
+        env["CUDA_VISIBLE_DEVICES"] = str(metadata["cuda_visible_devices"])
+
+    subprocess.run(command, cwd=str(repo_dir), check=True, env=env)
     metadata_file.parent.mkdir(parents=True, exist_ok=True)
     metadata_file.write_text(
         json.dumps(metadata_payload, indent=2),

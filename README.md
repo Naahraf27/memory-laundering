@@ -59,6 +59,11 @@ python src/run_unlearning.py \
   --overwrite
 ```
 
+Model presets now also apply the launcher and device defaults that worked best on goldbug:
+
+- `1B` and `3B` default to a clean single-process path with `CUDA_VISIBLE_DEVICES=0`
+- `8B` defaults to `accelerate`, `2` processes, `CUDA_VISIBLE_DEVICES=0,1`, `per_device_train_batch_size=1`, `gradient_accumulation_steps=32`, and `trainer.args.optim=adamw_torch`
+
 This writes run metadata to:
 
 ```text
@@ -114,8 +119,9 @@ The 8B TOFU checkpoint needs more care than 1B and 3B:
 - it should use `accelerate` rather than the plain single-process launcher
 - the tokenizer should come from `open-unlearning/tofu_Llama-3.1-8B-Instruct_full`
 - evaluation should be run after training, not during training
+- the current wrapper defaults also force `adamw_torch`, batch size `1`, accumulation `32`, and visible devices `0,1`
 
-The wrapper now applies those defaults automatically when you choose `Llama-3.1-8B-Instruct`, but the underlying OpenUnlearning distributed setup still needs validating on the target machine.
+The sweep runner now prefers the official eval files already written by OpenUnlearning inside `checkpoint-*/evals/` and only reruns `src/run_official_tofu_eval.py` if those files are missing. This avoids the post-training wrapper failures that showed up on goldbug even when the underlying run had already finished correctly.
 
 ## Ranking TOFU runs
 

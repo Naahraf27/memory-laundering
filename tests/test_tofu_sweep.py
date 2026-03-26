@@ -2,8 +2,14 @@ from __future__ import annotations
 
 import unittest
 from argparse import Namespace
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from tofu_sweep import build_jobs, build_unlearning_command
+from tofu_sweep import (
+    build_jobs,
+    build_unlearning_command,
+    find_existing_eval_artifacts,
+)
 
 
 class TofuSweepTests(unittest.TestCase):
@@ -23,15 +29,18 @@ class TofuSweepTests(unittest.TestCase):
             "accelerate_config": "configs/accelerate/default_config.yaml",
             "num_processes": None,
             "main_process_port": None,
+            "cuda_visible_devices": "auto",
             "run_prefix": "goldbug",
             "per_device_train_batch_size": None,
             "gradient_accumulation_steps": None,
             "gamma": None,
             "delta": None,
+            "extra_override": [],
             "gradient_checkpointing": False,
             "ddp_find_unused_parameters": False,
             "disable_eval_during_training": True,
             "skip_post_eval": False,
+            "post_eval_mode": "auto",
             "outputs_dir": "outputs/runs",
             "run_layout": "size_model",
             "package_root": None,
@@ -56,9 +65,29 @@ class TofuSweepTests(unittest.TestCase):
         command = build_unlearning_command(args, job)
         joined = "\n".join(command)
         self.assertIn("--per-device-train-batch-size", command)
+        self.assertIn("1", command)
         self.assertIn("--gradient-accumulation-steps", command)
+        self.assertIn("32", command)
+        self.assertIn("--cuda-visible-devices", command)
+        self.assertIn("auto", command)
         self.assertIn("--disable-eval-during-training", command)
         self.assertIn("Llama-3.1-8B-Instruct", joined)
+
+    def test_existing_eval_artifacts_pick_latest_checkpoint(self) -> None:
+        with TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            older = run_dir / "checkpoint-125" / "evals"
+            newer = run_dir / "checkpoint-250" / "evals"
+            older.mkdir(parents=True)
+            newer.mkdir(parents=True)
+            (older / "TOFU_SUMMARY.json").write_text("{}", encoding="utf-8")
+            (older / "TOFU_EVAL.json").write_text("{}", encoding="utf-8")
+            (newer / "TOFU_SUMMARY.json").write_text("{}", encoding="utf-8")
+            (newer / "TOFU_EVAL.json").write_text("{}", encoding="utf-8")
+
+            summary_path, eval_path = find_existing_eval_artifacts(run_dir) or (None, None)
+            self.assertEqual(summary_path, newer / "TOFU_SUMMARY.json")
+            self.assertEqual(eval_path, newer / "TOFU_EVAL.json")
 
 
 if __name__ == "__main__":

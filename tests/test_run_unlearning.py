@@ -15,6 +15,7 @@ class RunUnlearningTests(unittest.TestCase):
             "accelerate_config": "configs/accelerate/default_config.yaml",
             "num_processes": None,
             "main_process_port": None,
+            "cuda_visible_devices": "auto",
             "trainer": "NPO",
             "model": "Llama-3.2-1B-Instruct",
             "base_model_id": None,
@@ -52,6 +53,8 @@ class RunUnlearningTests(unittest.TestCase):
         self.assertIn("trainer=NPO", command)
         self.assertIn("model=Llama-3.2-1B-Instruct", command)
         self.assertEqual(metadata["launcher"], "python")
+        self.assertEqual(metadata["cuda_visible_devices"], "0")
+        self.assertIn("trainer.args.optim=adamw_torch", "\n".join(command))
 
     def test_8b_auto_launcher_adds_accelerate_and_tokenizer_override(self) -> None:
         args = self.make_args(
@@ -69,8 +72,10 @@ class RunUnlearningTests(unittest.TestCase):
         )
         self.assertIn("trainer.args.eval_strategy=no", joined)
         self.assertIn("trainer.args.ddp_find_unused_parameters=true", joined)
+        self.assertIn("trainer.args.optim=adamw_torch", joined)
         self.assertEqual(metadata["launcher"], "accelerate")
         self.assertEqual(metadata["num_processes"], 2)
+        self.assertEqual(metadata["cuda_visible_devices"], "0,1")
 
 
 if __name__ == "__main__":
