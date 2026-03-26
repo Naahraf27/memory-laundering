@@ -1,0 +1,2 @@
+Selected from the full 54-run 3B TOFU NPO sweep based on the current ranking script.
+Final summary source: /scratch0/pitumbur/projects/open-unlearning/saves/unlearn/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05/checkpoint-125/evals/TOFU_SUMMARY.json
