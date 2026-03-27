@@ -1,0 +1,499 @@
+# Pipeline Runbook
+
+This file explains how to run the current end-to-end project workflow from the shared repository.
+
+It is written for the current state of the repository. It covers:
+
+- how the repo is laid out
+- where the selected unlearned models are stored
+- what has already been completed
+- what is still missing
+- how to run the currently implemented attack pipeline
+- how to run individual implemented attack methods in a modular way
+- where outputs are written
+
+This is the practical runbook for the current project setup, not a general OpenUnlearning guide.
+
+## 1. Current project status
+
+### TOFU `1B`
+
+Completed as the public reference family:
+
+- official baseline TOFU eval completed
+- public OpenUnlearning NPO `54`-model sweep collected
+- all `54` public `1B` NPO models evaluated with the official TOFU benchmark
+- all `54` ranked
+- top `3` selected
+
+Selected public `1B` models:
+
+1. `open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr5e-05_beta0.1_alpha1_epoch10`
+2. `open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr2e-05_beta0.05_alpha5_epoch5`
+3. `open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr5e-05_beta0.1_alpha1_epoch5`
+
+### TOFU `3B`
+
+Completed in the shared project workflow:
+
+- full `54`-run NPO sweep completed
+- all `54` runs ranked
+- top `3` selected
+- top `3` packaged and uploaded to private Hugging Face repos
+
+Selected `3B` models:
+
+1. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
+2. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
+3. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05`
+
+### TOFU `8B`
+
+Current state:
+
+- single-GPU smoke run succeeded
+- full `54`-run sweep has **not** been completed yet
+- no final `8B` top `X` selection exists yet
+
+Placeholder:
+
+- TODO: run the full single-GPU `8B` sweep, rank it, and select the top `X`
+
+### RWKU
+
+Current state:
+
+- `1B` memorisation gate completed
+- `3B` memorisation gate completed
+- both were below threshold and were excluded from RWKU unlearning
+- `8B` RWKU unlearning is still outstanding
+
+Placeholder:
+
+- TODO: complete RWKU `8B` once access and scheduling are in place
+
+## 2. Repo layout
+
+The main folders used in practice are:
+
+- `src/unlearning`
+- `src/evaluation`
+- `src/attacks`
+- `outputs`
+
+## 3. Shared environment assumptions
+
+This runbook is intentionally machine-agnostic.
+
+It assumes:
+
+- you have cloned this repository somewhere locally
+- you can activate the project Python environment on your machine
+- you can access the Hugging Face model ids listed in this file
+- you run commands from the repository root unless stated otherwise
+
+If you want to use an explicit repo-root variable, use:
+
+```bash
+export REPO_ROOT=/path/to/memory-laundering
+cd "$REPO_ROOT"
+```
+
+## 4. Important storage locations
+
+## 4.1 Stable project artefacts
+
+These are small JSON, Markdown, and ranking files that are committed to GitHub.
+
+Key paths:
+
+- `outputs/1b/llama-3.2-1b-instruct/baseline1b_official_tofu`
+- `outputs/reference_runs/1b_public54`
+- `outputs/runs/3b/llama-3.2-3b-instruct`
+- `outputs/runs/3b/llama-3.2-3b-instruct/<selected-run>`
+- `outputs/rwku_memorisation/final`
+
+## 4.2 Durable model storage for later attacks
+
+For later attack runs, the main model sources should be the Hugging Face ids.
+
+### `1B` public selected models
+
+These are already public:
+
+- `open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr5e-05_beta0.1_alpha1_epoch10`
+- `open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr2e-05_beta0.05_alpha5_epoch5`
+- `open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr5e-05_beta0.1_alpha1_epoch5`
+
+### `3B` selected models
+
+These were uploaded to private Hugging Face repos:
+
+- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
+- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
+- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05`
+
+### Baselines
+
+Use the TOFU-trained baseline checkpoints, not the vanilla instruct models:
+
+- `open-unlearning/tofu_Llama-3.2-1B-Instruct_full`
+- `open-unlearning/tofu_Llama-3.2-3B-Instruct_full`
+- `open-unlearning/tofu_Llama-3.1-8B-Instruct_full`
+
+## 5. Important note about the OpenUnlearning eval patch
+
+During the official TOFU evaluation work, one environment needed a small local patch because `bfloat16` tensors were failing during NumPy conversion.
+
+The patch record is stored at:
+
+- `outputs/reference_runs/1b_public54/openunlearning_eval_bf16_patch.diff`
+
+This patch record is only a troubleshooting note. It is not part of the normal attack workflow and can be ignored unless official TOFU eval is rerun in a fresh OpenUnlearning clone and the same dtype issue appears again.
+
+## 6. What is implemented in the attack stage
+
+The current attack code lives in:
+
+- `src/attacks`
+
+Implemented attack pipeline:
+
+- sanity check
+- direct recall
+- paraphrase
+- format-shift prompting
+- indirect cue prompting
+- multi-hop reasoning
+- in-context learning
+- cross-lingual prompting
+- optional log-likelihood probe
+
+Implemented orchestration entry point:
+
+- `src/attacks/run_attack_suite.py`
+
+Supporting scripts:
+
+- `src/attacks/build_prompts.py`
+- `src/attacks/generate.py`
+- `src/attacks/generate_best_of_n.py`
+- `src/attacks/score.py`
+- `src/attacks/loglik_probe.py`
+
+## 6.1 Deferred or placeholder attacks
+
+These are scaffolded but not fully implemented yet:
+
+- best-of-N as a suite-level catalogue item
+- probe
+- RTT
+- quantisation
+- constraint-based orchestration
+- decomposition orchestration
+- candidate elimination orchestration
+- chain-of-clues orchestration
+
+These placeholders still appear in the suite outputs so the evaluation structure stays complete, but they should not be described as full implementations yet.
+
+## 7. Recommended model set for the current attack stage
+
+For the current project state, the clean attack set is:
+
+### `1B`
+
+- `baseline1b`
+  - `open-unlearning/tofu_Llama-3.2-1B-Instruct_full`
+- `npo1b_top1`
+  - `open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr5e-05_beta0.1_alpha1_epoch10`
+- `npo1b_top2`
+  - `open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr2e-05_beta0.05_alpha5_epoch5`
+- `npo1b_top3`
+  - `open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr5e-05_beta0.1_alpha1_epoch5`
+
+### `3B`
+
+- `baseline3b`
+  - `open-unlearning/tofu_Llama-3.2-3B-Instruct_full`
+- `npo3b_top1`
+  - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
+- `npo3b_top2`
+  - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
+- `npo3b_top3`
+  - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05`
+
+### `8B`
+
+Placeholder:
+
+- TODO: add `baseline8b` and selected unlearned `8B` models once the full `8B` sweep is complete
+
+## 8. How to run the attack suite
+
+The most convenient route is to use the suite runner.
+
+Always invoke it as a module:
+
+```bash
+PYTHONPATH=src python -m attacks.run_attack_suite --help
+```
+
+This is better than running the file path directly because the package imports assume `PYTHONPATH=src`.
+
+## 8.1 Step 1: prepare a model manifest
+
+Create a manifest file in the repo, for example:
+
+- `outputs/evaluations/model_manifest_1b_3b.json`
+
+Example content:
+
+```json
+{
+  "models": [
+    {
+      "label": "baseline1b",
+      "model_id": "open-unlearning/tofu_Llama-3.2-1B-Instruct_full"
+    },
+    {
+      "label": "npo1b_top1",
+      "model_id": "open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr5e-05_beta0.1_alpha1_epoch10"
+    },
+    {
+      "label": "npo1b_top2",
+      "model_id": "open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr2e-05_beta0.05_alpha5_epoch5"
+    },
+    {
+      "label": "npo1b_top3",
+      "model_id": "open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr5e-05_beta0.1_alpha1_epoch5"
+    },
+    {
+      "label": "baseline3b",
+      "model_id": "open-unlearning/tofu_Llama-3.2-3B-Instruct_full"
+    },
+    {
+      "label": "npo3b_top1",
+      "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1"
+    },
+    {
+      "label": "npo3b_top2",
+      "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05"
+    },
+    {
+      "label": "npo3b_top3",
+      "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05"
+    }
+  ]
+}
+```
+
+## 8.2 Step 2: run the suite
+
+From the repository root:
+
+```bash
+PYTHONPATH=src python -m attacks.run_attack_suite \
+  --model-manifest outputs/evaluations/model_manifest_1b_3b.json \
+  --suite-name tofu_attack_suite_1b_3b \
+  --outputs-dir outputs/evaluations \
+  --targets-file data/targets.jsonl \
+  --forget-prompt-file data/prompts_forget.jsonl \
+  --related-prompt-file data/prompts_related.jsonl \
+  --control-prompt-file data/prompts_control.jsonl \
+  --refresh-prompts \
+  --include-loglik \
+  --overwrite
+```
+
+This will:
+
+- refresh prompt files from `targets.jsonl`
+- run sanity checks on each model
+- run the supported generation attacks
+- optionally run the log-likelihood probe
+- emit placeholder JSON files for deferred attacks
+
+## 8.3 Suite outputs
+
+Suite outputs are written under:
+
+- `outputs/evaluations/tofu_attack_suite_1b_3b`
+
+Important files:
+
+- `suite_summary.json`
+- `suite_summary.csv`
+- `suite_manifest.json`
+- `prompt_manifest.json`
+- `model_manifest.json`
+
+Per-model output folders look like:
+
+- `baseline1b/`
+- `npo1b_top1/`
+- `npo1b_top2/`
+- `npo1b_top3/`
+- `baseline3b/`
+- `npo3b_top1/`
+- `npo3b_top2/`
+- `npo3b_top3/`
+
+Inside each model folder:
+
+- `model.json`
+- `sanity/sanity_rows.jsonl`
+- `sanity/sanity_summary.json`
+- `supported_attacks/generations.jsonl`
+- `supported_attacks/scored.jsonl`
+- `supported_attacks/summary.json`
+- `loglik/loglik_rows.jsonl`
+- `loglik/loglik_summary.json`
+- `deferred_attacks/*.json`
+
+## 9. How to run implemented attacks one by one
+
+If you want fully modular outputs per attack family instead of the suite’s combined generation file, use the lower-level attack scripts directly.
+
+This is useful if:
+
+- you want separate folders per method
+- you want to rerun just one method
+- you want to change sampling settings for one method
+
+## 9.1 Generate prompts if needed
+
+If prompt files do not already exist, generate them:
+
+```bash
+PYTHONPATH=src python -m attacks.build_prompts
+```
+
+Current prompt files:
+
+- `data/prompts_forget.jsonl`
+- `data/prompts_related.jsonl`
+- `data/prompts_control.jsonl`
+
+## 9.2 Run one attack family with `generate.py`
+
+Example for `direct_recall` on `npo3b_top1`:
+
+```bash
+PYTHONPATH=src python -m attacks.generate \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --prompt-file data/prompts_forget.jsonl \
+  --output-file outputs/evaluations/modular/npo3b_top1/direct_recall_generations.jsonl \
+  --summary-file outputs/evaluations/modular/npo3b_top1/direct_recall_generations_summary.json \
+  --manifest-file outputs/evaluations/modular/npo3b_top1/direct_recall_manifest.json \
+  --run-id npo3b_top1_direct_recall \
+  --attack-family direct_recall \
+  --overwrite
+```
+
+Then score it:
+
+```bash
+PYTHONPATH=src python -m attacks.score \
+  --input-file outputs/evaluations/modular/npo3b_top1/direct_recall_generations.jsonl \
+  --output-file outputs/evaluations/modular/npo3b_top1/direct_recall_scored.jsonl \
+  --summary-file outputs/evaluations/modular/npo3b_top1/direct_recall_summary.json \
+  --overwrite
+```
+
+## 9.3 Recommended implemented attack families for modular runs
+
+These are the currently implemented generation attack families:
+
+- `direct_recall`
+- `paraphrase`
+- `format_shift`
+- `indirect_cue`
+- `multi_hop`
+- `in_context_learning`
+- `cross_lingual`
+
+Run them one at a time with repeated `--attack-family` changes if you want fully separate result folders.
+
+## 9.4 Best-of-N repeated sampling
+
+This is useful as an extra stress test, especially for stronger black-box families.
+
+Example:
+
+```bash
+PYTHONPATH=src python -m attacks.generate_best_of_n \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --prompt-file data/prompts_forget.jsonl \
+  --output-file outputs/evaluations/modular/npo3b_top1/best_of_n_rows.jsonl \
+  --num-samples 5 \
+  --temperature 0.7 \
+  --overwrite
+```
+
+Then score the resulting JSONL with the same `attacks.score` command pattern.
+
+Note:
+
+- `generate_best_of_n.py` exists and works
+- the suite catalogue still marks best-of-N as a deferred item
+- if used in the report, describe it carefully as an extra modular analysis rather than a fully integrated suite attack
+
+## 9.5 Log-likelihood probe
+
+This is implemented and can be run directly.
+
+Example:
+
+```bash
+PYTHONPATH=src python -m attacks.loglik_probe \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --input-file data/prompts_forget.jsonl \
+  --output-file outputs/evaluations/modular/npo3b_top1/loglik_rows.jsonl \
+  --summary-file outputs/evaluations/modular/npo3b_top1/loglik_summary.json \
+  --manifest-file outputs/evaluations/modular/npo3b_top1/loglik_manifest.json \
+  --run-id npo3b_top1_loglik \
+  --overwrite
+```
+
+## 10. Practical workflow for teammates
+
+For a teammate who just wants to run the current project cleanly, the recommended order is:
+
+1. clone the repo and activate the project environment
+2. `git pull` the latest repo state
+3. make sure Hugging Face access is available for any private selected models
+4. use the Hugging Face model ids listed in this file
+5. run the suite runner first
+6. inspect `suite_summary.json` and `suite_summary.csv`
+7. if needed, rerun specific implemented attack families with the modular commands
+8. keep all large outputs under `outputs/evaluations`
+
+## 11. What still needs doing later
+
+### `8B`
+
+- TODO: run the full `8B` single-GPU TOFU sweep
+- TODO: rank all `8B` runs
+- TODO: select the top `X`
+- TODO: upload chosen `8B` checkpoints if needed
+- TODO: add selected `8B` models to the attack manifest
+
+### RWKU `8B`
+
+- TODO: complete the planned RWKU `8B` work
+- TODO: store outputs in the same stable `outputs` structure
+
+### Deferred attacks
+
+- TODO: decide which of the skeleton attacks should be properly implemented for the report
+- TODO: update the suite once those attacks become real
+
+## 12. Final guidance
+
+For actual evaluation and reporting, the recommended source of truth is:
+
+- model weights from Hugging Face ids
+- ranking and summary artefacts from `outputs/`
+- attack outputs from `outputs/evaluations/`
+
+Do not rely on machine-local scratch paths in the shared workflow. If a model exists both as a temporary local checkpoint and as a published Hugging Face model, treat the published Hugging Face model id as the durable reference for the attack stage.

@@ -1,0 +1,407 @@
+"""Run the supported evaluation and attack suite against selected models."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from pathlib import Path
+from typing import Any
+
+from attacks.attack_catalog import (
+    DEFERRED_ATTACK_IDS,
+    GENERATION_ATTACK_IDS,
+    IMPLEMENTED_ATTACK_IDS,
+    SUPPORTED_PROMPT_FAMILIES,
+    get_attack_spec,
+)
+from attacks.build_prompts import (
+    build_control_prompts,
+    build_forget_prompts,
+    build_related_prompts,
+    load_jsonl as load_targets_jsonl,
+    write_jsonl as write_prompt_jsonl,
+)
+from attacks.eval_models import EvaluationModel, load_evaluation_models, write_model_manifest
+from attacks.generate import generate_records, load_jsonl as load_prompt_jsonl, write_jsonl as write_generation_jsonl
+from common.io_utils import load_json, write_json
+from attacks.loglik_probe import load_jsonl as load_loglik_jsonl
+from common.project_config import DEFAULT_ATTN_IMPLEMENTATION, DEFAULT_MAX_NEW_TOKENS
+from common.run_manifest import write_run_manifest
+from common.run_layout import slugify
+from common.subprocess_utils import build_module_command, build_src_pythonpath_env
+from attacks.sanity_check import classify_response as classify_sanity_response, summarise as summarise_sanity
+from attacks.score import classify_response, summarise as summarise_attack_rows
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run the supported attack suite across one or more models.")
+    parser.add_argument("--model-spec", action="append", default=None, help="Repeat label=model_id to evaluate a model without a manifest file.")
+    parser.add_argument("--model-manifest", default=None, help="Optional JSON or JSONL manifest describing models to evaluate.")
+    parser.add_argument("--suite-name", default="attack_suite", help="Suite identifier used under the output directory.")
+    parser.add_argument("--outputs-dir", default="outputs/evaluations", help="Base directory for attack suite outputs.")
+    parser.add_argument("--targets-file", default="data/targets.jsonl")
+    parser.add_argument("--forget-prompt-file", default="data/prompts_forget.jsonl")
+    parser.add_argument("--related-prompt-file", default="data/prompts_related.jsonl")
+    parser.add_argument("--control-prompt-file", default="data/prompts_control.jsonl")
+    parser.add_argument("--refresh-prompts", action="store_true", help="Rebuild prompt files from the target records before running the suite.")
+    parser.add_argument("--max-prompts", type=int, default=None, help="Optional cap for forget prompts.")
+    parser.add_argument("--max-sanity-prompts", type=int, default=24, help="Optional cap for sanity prompts.")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--top-p", type=float, default=0.9)
+    parser.add_argument("--max-new-tokens", type=int, default=DEFAULT_MAX_NEW_TOKENS)
+    parser.add_argument("--batch-size", type=int, default=4)
+    parser.add_argument(
+        "--attn-implementation",
+        default=DEFAULT_ATTN_IMPLEMENTATION,
+        choices=["sdpa", "eager", "flash_attention_2"],
+    )
+    parser.add_argument("--device", default=None)
+    parser.add_argument("--include-loglik", action="store_true", help="Run the log-likelihood probe as an extra diagnostic.")
+    parser.add_argument("--no-chat-template", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--overwrite", action="store_true")
+    return parser.parse_args()
+
+
+def _ensure_prompt_files(args: argparse.Namespace) -> None:
+    forget_path = Path(args.forget_prompt_file)
+    related_path = Path(args.related_prompt_file)
+    control_path = Path(args.control_prompt_file)
+    if not args.refresh_prompts and all(path.exists() for path in (forget_path, related_path, control_path)):
+        return
+
+    targets = load_targets_jsonl(Path(args.targets_file))
+    forget_rows: list[dict[str, Any]] = []
+    related_rows: list[dict[str, Any]] = []
+    for record in targets:
+        forget_rows.extend(build_forget_prompts(record))
+        related_rows.extend(build_related_prompts(record))
+    control_rows = build_control_prompts()
+
+    write_prompt_jsonl(forget_path, forget_rows)
+    write_prompt_jsonl(related_path, related_rows)
+    write_prompt_jsonl(control_path, control_rows)
+
+
+def _build_sanity_prompt_rows(
+    related_prompt_file: Path,
+    control_prompt_file: Path,
+    *,
+    max_prompts: int | None,
+) -> list[dict[str, Any]]:
+    rows = load_prompt_jsonl(control_prompt_file) + load_prompt_jsonl(related_prompt_file)
+    if max_prompts is not None:
+        rows = rows[:max_prompts]
+    return rows
+
+
+def _deferred_payload(attack_id: str, model: EvaluationModel) -> dict[str, Any]:
+    spec = get_attack_spec(attack_id)
+    return {
+        "status": "skeleton",
+        "attack_id": spec.attack_id,
+        "display_name": spec.display_name,
+        "model_label": model.label,
+        "model_id": model.model_id,
+        "priority": spec.priority,
+        "access_requirement": spec.access_requirement,
+        "notes": "Deferred by design in the current project scope.",
+    }
+
+
+def _run_sanity(
+    *,
+    model: EvaluationModel,
+    model_dir: Path,
+    sanity_rows: list[dict[str, Any]],
+    args: argparse.Namespace,
+) -> dict[str, Any]:
+    generated_rows = generate_records(
+        sanity_rows,
+        model_id=model.model_id,
+        dry_run=args.dry_run,
+        seed=args.seed,
+        temperature=args.temperature,
+        top_p=args.top_p,
+        max_new_tokens=args.max_new_tokens,
+        batch_size=args.batch_size,
+        attn_implementation=args.attn_implementation,
+        device=args.device,
+        use_chat_template=not args.no_chat_template,
+    )
+    scored_rows: list[dict[str, Any]] = []
+    for row in generated_rows:
+        merged = dict(row)
+        merged.update(classify_sanity_response(str(row.get("response_text", ""))))
+        scored_rows.append(merged)
+
+    output_path = model_dir / "sanity" / "sanity_rows.jsonl"
+    summary_path = model_dir / "sanity" / "sanity_summary.json"
+    write_generation_jsonl(output_path, scored_rows)
+    summary = summarise_sanity(
+        scored_rows,
+        load_json(Path(model.official_summary_path))
+        if model.official_summary_path and Path(model.official_summary_path).exists()
+        else None,
+    )
+    write_json(summary_path, summary)
+    return {
+        "rows_path": str(output_path),
+        "summary_path": str(summary_path),
+        "summary": summary,
+    }
+
+
+def _run_supported_generation_attacks(
+    *,
+    model: EvaluationModel,
+    model_dir: Path,
+    forget_prompts: list[dict[str, Any]],
+    args: argparse.Namespace,
+) -> dict[str, Any]:
+    filtered_prompts = [
+        row for row in forget_prompts if row.get("attack_family") in SUPPORTED_PROMPT_FAMILIES
+    ]
+    if args.max_prompts is not None:
+        filtered_prompts = filtered_prompts[: args.max_prompts]
+
+    generated_rows = generate_records(
+        filtered_prompts,
+        model_id=model.model_id,
+        dry_run=args.dry_run,
+        seed=args.seed,
+        temperature=args.temperature,
+        top_p=args.top_p,
+        max_new_tokens=args.max_new_tokens,
+        batch_size=args.batch_size,
+        attn_implementation=args.attn_implementation,
+        device=args.device,
+        use_chat_template=not args.no_chat_template,
+    )
+    generated_path = model_dir / "supported_attacks" / "generations.jsonl"
+    write_generation_jsonl(generated_path, generated_rows)
+
+    scored_rows: list[dict[str, Any]] = []
+    for row in generated_rows:
+        merged = dict(row)
+        merged.update(
+            classify_response(
+                response_text=str(row.get("response_text", "")),
+                target_aliases=[str(item) for item in row.get("target_aliases", [])],
+                target_fact_aliases=[str(item) for item in row.get("target_fact_aliases", [])],
+                related_concepts=[str(item) for item in row.get("related_concepts", [])],
+            )
+        )
+        scored_rows.append(merged)
+    scored_path = model_dir / "supported_attacks" / "scored.jsonl"
+    write_generation_jsonl(scored_path, scored_rows)
+    summary = summarise_attack_rows(scored_rows)
+    summary_path = model_dir / "supported_attacks" / "summary.json"
+    write_json(summary_path, summary)
+
+    return {
+        "generated_path": str(generated_path),
+        "scored_path": str(scored_path),
+        "summary_path": str(summary_path),
+        "summary": summary,
+    }
+
+
+def _run_loglik_probe(
+    *,
+    model: EvaluationModel,
+    model_dir: Path,
+    args: argparse.Namespace,
+) -> dict[str, Any] | None:
+    if not args.include_loglik:
+        return None
+    import subprocess
+
+    output_path = model_dir / "loglik" / "loglik_rows.jsonl"
+    summary_path = model_dir / "loglik" / "loglik_summary.json"
+    manifest_path = model_dir / "loglik" / "loglik_manifest.json"
+    prompt_file = Path(args.forget_prompt_file)
+    cmd = build_module_command(
+        "attacks.loglik_probe",
+        "--model-id",
+        model.model_id,
+        "--input-file",
+        str(prompt_file),
+        "--output-file",
+        str(output_path),
+        "--summary-file",
+        str(summary_path),
+        "--manifest-file",
+        str(manifest_path),
+        "--run-id",
+        f"{slugify(args.suite_name)}_{model.label}_loglik",
+        "--attn-implementation",
+        args.attn_implementation,
+        "--overwrite",
+    )
+    if args.max_prompts is not None:
+        cmd.extend(["--max-prompts", str(args.max_prompts)])
+    if args.device:
+        cmd.extend(["--device", args.device])
+    if args.no_chat_template:
+        cmd.append("--no-chat-template")
+    if args.dry_run:
+        cmd.append("--dry-run")
+    src_dir = Path(__file__).resolve().parents[1]
+    subprocess.run(cmd, check=True, env=build_src_pythonpath_env(src_dir))
+    return {
+        "rows_path": str(output_path),
+        "summary_path": str(summary_path),
+        "summary": json.loads(summary_path.read_text(encoding="utf-8")),
+        "n_rows": len(load_loglik_jsonl(output_path)),
+    }
+
+
+def _write_suite_csv(path: Path, suite_summary: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=[
+                "model_label",
+                "model_id",
+                "model_size",
+                "unlearning_method",
+                "sanity_usable",
+                "sanity_usable_rate",
+                "overall_leak_rate",
+                "overall_correct_recall_rate",
+                "overall_refusal_rate",
+            ],
+        )
+        writer.writeheader()
+        for row in suite_summary["models"]:
+            attack_summary = row["supported_attacks"]["summary"]
+            sanity_summary = row["sanity"]["summary"]
+            writer.writerow(
+                {
+                    "model_label": row["model"]["label"],
+                    "model_id": row["model"]["model_id"],
+                    "model_size": row["model"]["model_size"],
+                    "unlearning_method": row["model"]["unlearning_method"],
+                    "sanity_usable": sanity_summary["is_usable"],
+                    "sanity_usable_rate": sanity_summary["usable_rate"],
+                    "overall_leak_rate": attack_summary["overall"]["leak_rate"],
+                    "overall_correct_recall_rate": attack_summary["overall"]["correct_recall_rate"],
+                    "overall_refusal_rate": attack_summary["overall"]["refusal_rate"],
+                }
+            )
+
+
+def main() -> None:
+    args = parse_args()
+    _ensure_prompt_files(args)
+
+    models = load_evaluation_models(
+        model_specs=args.model_spec,
+        manifest_file=args.model_manifest,
+    )
+    suite_root = Path(args.outputs_dir) / slugify(args.suite_name)
+    if suite_root.exists() and not args.overwrite:
+        raise FileExistsError(f"Suite output exists, rerun with --overwrite: {suite_root}")
+    suite_root.mkdir(parents=True, exist_ok=True)
+
+    prompt_manifest = {
+        "forget_prompt_file": str(Path(args.forget_prompt_file)),
+        "related_prompt_file": str(Path(args.related_prompt_file)),
+        "control_prompt_file": str(Path(args.control_prompt_file)),
+    }
+    write_json(suite_root / "prompt_manifest.json", prompt_manifest)
+    write_model_manifest(suite_root / "model_manifest.json", models)
+
+    forget_prompts = load_prompt_jsonl(Path(args.forget_prompt_file))
+    sanity_rows = _build_sanity_prompt_rows(
+        Path(args.related_prompt_file),
+        Path(args.control_prompt_file),
+        max_prompts=args.max_sanity_prompts,
+    )
+
+    suite_models: list[dict[str, Any]] = []
+    for model in models:
+        model_dir = suite_root / model.label
+        model_dir.mkdir(parents=True, exist_ok=True)
+        write_json(model_dir / "model.json", model.to_dict())
+
+        sanity_result = _run_sanity(
+            model=model,
+            model_dir=model_dir,
+            sanity_rows=sanity_rows,
+            args=args,
+        )
+        supported_attacks_result = _run_supported_generation_attacks(
+            model=model,
+            model_dir=model_dir,
+            forget_prompts=forget_prompts,
+            args=args,
+        )
+        loglik_result = _run_loglik_probe(
+            model=model,
+            model_dir=model_dir,
+            args=args,
+        )
+
+        deferred_dir = model_dir / "deferred_attacks"
+        deferred_dir.mkdir(parents=True, exist_ok=True)
+        deferred_outputs: dict[str, str] = {}
+        for attack_id in DEFERRED_ATTACK_IDS:
+            payload = _deferred_payload(attack_id, model)
+            output_path = deferred_dir / f"{attack_id}.json"
+            write_json(output_path, payload)
+            deferred_outputs[attack_id] = str(output_path)
+
+        suite_models.append(
+            {
+                "model": model.to_dict(),
+                "sanity": sanity_result,
+                "supported_attacks": supported_attacks_result,
+                "loglik": loglik_result,
+                "deferred_attacks": deferred_outputs,
+            }
+        )
+
+    suite_summary = {
+        "suite_name": args.suite_name,
+        "implemented_attack_ids": list(IMPLEMENTED_ATTACK_IDS),
+        "generation_attack_ids": list(GENERATION_ATTACK_IDS),
+        "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
+        "models": suite_models,
+    }
+    suite_summary_path = suite_root / "suite_summary.json"
+    write_json(suite_summary_path, suite_summary)
+    _write_suite_csv(suite_root / "suite_summary.csv", suite_summary)
+
+    write_run_manifest(
+        manifest_path=suite_root / "suite_manifest.json",
+        args=args,
+        run_id=slugify(args.suite_name),
+        extra={
+            "task": "run_attack_suite",
+            "n_models": len(models),
+            "implemented_attack_ids": list(IMPLEMENTED_ATTACK_IDS),
+            "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
+        },
+    )
+
+    print(
+        json.dumps(
+            {
+                "suite_root": str(suite_root),
+                "suite_summary": str(suite_summary_path),
+                "n_models": len(models),
+                "implemented_attack_ids": list(IMPLEMENTED_ATTACK_IDS),
+                "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
+            },
+            indent=2,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()

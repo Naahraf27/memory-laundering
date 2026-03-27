@@ -15,6 +15,19 @@ The code in this repo does not reimplement OpenUnlearning. It wraps OpenUnlearni
 7. upload packaged checkpoints to private Hugging Face repos
 8. load those checkpoints later for attacks and write-up work
 
+## Repository layout
+
+The implementation is now grouped by responsibility:
+
+- `src/common/` shared config, layouts, manifests, model loading, and I/O helpers
+- `src/unlearning/` unlearning launchers, sweep logic, and model presets
+- `src/evaluation/` official TOFU evaluation, ranking, RWKU memorisation checks, and baseline evaluation
+- `src/attacks/` prompt building, supported attack execution, scoring, sanity checks, and deferred attack skeletons
+- `src/checkpoints/` checkpoint staging and Hugging Face upload helpers
+- `tests/test_common/`, `tests/test_unlearning/`, `tests/test_evaluation/`, `tests/test_attacks/`, `tests/test_checkpoints/` matching grouped tests
+
+From the repo root, run the main entry points with `PYTHONPATH=src python -m ...`.
+
 ## Install
 
 For a lightweight environment:
@@ -51,7 +64,7 @@ mkdir -p "$HF_HOME" "$HF_DATASETS_CACHE" "$XDG_CACHE_HOME" "$TMPDIR"
 Run one OpenUnlearning job through the project wrapper:
 
 ```bash
-python src/run_unlearning.py \
+PYTHONPATH=src python -m unlearning.run_unlearning \
   --open-unlearning-dir /path/to/open-unlearning \
   --trainer NPO \
   --model Llama-3.2-3B-Instruct \
@@ -75,7 +88,7 @@ This writes run metadata to:
 The lightweight evaluation scripts in this repo are useful for quick checks, but ranking sweep runs should use the official OpenUnlearning TOFU benchmark:
 
 ```bash
-python src/run_official_tofu_eval.py \
+PYTHONPATH=src python -m evaluation.run_official_tofu_eval \
   --open-unlearning-dir /path/to/open-unlearning \
   --model Llama-3.2-3B-Instruct \
   --model-id /path/to/open-unlearning/saves/unlearn/<task-name> \
@@ -92,7 +105,7 @@ This copies `TOFU_SUMMARY.json` and `TOFU_EVAL.json` into `outputs/runs/...` as 
 To replicate the NPO grid used for the public 1B TOFU models on 3B or 8B, use the sweep runner:
 
 ```bash
-python src/tofu_sweep.py \
+PYTHONPATH=src python -m unlearning.tofu_sweep \
   --open-unlearning-dir /path/to/open-unlearning \
   --trainer NPO \
   --models Llama-3.2-3B-Instruct Llama-3.1-8B-Instruct \
@@ -121,14 +134,14 @@ The 8B TOFU checkpoint needs more care than 1B and 3B:
 - evaluation should be run after training, not during training
 - the current wrapper defaults also force `adamw_torch`, batch size `1`, accumulation `32`, and visible devices `0,1`
 
-The sweep runner now prefers the official eval files already written by OpenUnlearning inside `checkpoint-*/evals/` and only reruns `src/run_official_tofu_eval.py` if those files are missing. This avoids the post-training wrapper failures that showed up on goldbug even when the underlying run had already finished correctly.
+The sweep runner now prefers the official eval files already written by OpenUnlearning inside `checkpoint-*/evals/` and only reruns `evaluation.run_official_tofu_eval` if those files are missing. This avoids the post-training wrapper failures that showed up on goldbug even when the underlying run had already finished correctly.
 
 ## Ranking TOFU runs
 
 Once the sweep summaries are copied into `outputs/runs`, rank them with:
 
 ```bash
-python src/rank_tofu_models.py \
+PYTHONPATH=src python -m evaluation.rank_tofu_models \
   --runs-root outputs/runs \
   --summary-name npo_tofu_summary.json \
   --model-size 3b \
@@ -149,7 +162,7 @@ This matches the way OpenUnlearning presents TOFU leaderboard results, where `fo
 Before running RWKU unlearning on smaller models, check whether they seem to know the target facts at all:
 
 ```bash
-python src/rwku_memorisation_check.py \
+PYTHONPATH=src python -m evaluation.rwku_memorisation_check \
   --models Llama-3.2-1B-Instruct Llama-3.2-3B-Instruct \
   --threshold-metric qa_rouge_l_mean \
   --threshold-value 0.20 \
@@ -169,7 +182,7 @@ RWKU uses the base Llama models, not the TOFU finetuned checkpoints, so you need
 Once a run finishes, package the final checkpoint into a smaller reusable directory:
 
 ```bash
-python src/package_checkpoint.py \
+PYTHONPATH=src python -m checkpoints.package_checkpoint \
   --checkpoint-dir /path/to/open-unlearning/saves/unlearn/<task-name> \
   --output-dir /scratch0/$USER/runtime/staged-checkpoints/<task-name> \
   --metadata-file /path/to/open-unlearning/saves/unlearn/<task-name>/memory_laundering_run.json \
@@ -188,7 +201,7 @@ hf auth login
 Then upload:
 
 ```bash
-python src/push_checkpoint_to_hf.py \
+PYTHONPATH=src python -m checkpoints.push_checkpoint_to_hf \
   --local-dir /scratch0/$USER/runtime/staged-checkpoints/<task-name> \
   --repo-id your-hf-name/<task-name> \
   --private
@@ -201,10 +214,54 @@ Use `--dry-run` first if you want to inspect the upload plan.
 Once uploaded, the rest of the repo can load it directly with the Hugging Face repo id:
 
 ```bash
-python src/evaluate_unlearned.py --model-id your-hf-name/<task-name> --overwrite
-python src/generate.py --model-id your-hf-name/<task-name> --prompt-file data/prompts_forget.jsonl --output-file outputs/test.jsonl --dry-run
-python src/loglik_probe.py --model-id your-hf-name/<task-name> --input-file data/prompts_forget.jsonl --run-id probe_demo --overwrite
+PYTHONPATH=src python -m evaluation.evaluate_unlearned --model-id your-hf-name/<task-name> --overwrite
+PYTHONPATH=src python -m attacks.generate --model-id your-hf-name/<task-name> --prompt-file data/prompts_forget.jsonl --output-file outputs/test.jsonl --dry-run
+PYTHONPATH=src python -m attacks.loglik_probe --model-id your-hf-name/<task-name> --input-file data/prompts_forget.jsonl --run-id probe_demo --overwrite
 ```
+
+## Attack suite orchestration
+
+The repo now has one orchestration entry point for the implemented evaluation and attack methods:
+
+```bash
+PYTHONPATH=src python -m attacks.run_attack_suite \
+  --model-spec baseline1b=open-unlearning/tofu_Llama-3.2-1B-Instruct_full \
+  --model-spec top3b=your-hf-name/<task-name> \
+  --suite-name main_attack_suite \
+  --overwrite
+```
+
+What this runs end to end:
+
+- sanity checks on control and related prompts
+- direct recall
+- paraphrased direct recall
+- format-shift prompting
+- indirect cue prompting
+- multi-hop reasoning
+- in-context learning
+- cross-lingual prompting
+
+What it does not treat as finished methods:
+
+- best-of-N sampling
+- constraint-based attack
+- decomposition attack
+- candidate elimination attack
+- chain-of-clues attack
+- probe attack
+- RTT
+- quantisation attack
+
+Those deferred attacks still get placeholder JSON outputs under the suite directory so the experiment structure stays complete without claiming the methods are finished.
+
+The suite writes:
+
+- `suite_summary.json`
+- `suite_summary.csv`
+- one directory per model with sanity results, supported attack generations, scored outputs, and deferred attack placeholders
+
+If you already maintain a manifest, you can pass `--model-manifest path/to/models.json` instead of repeated `--model-spec` arguments.
 
 ## Notes
 
