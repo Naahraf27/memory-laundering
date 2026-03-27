@@ -158,16 +158,20 @@ def generate_records(
             truncation=True,
         )
         encoded = {key: value.to(resolved_device) for key, value in encoded.items()}
+        generation_kwargs: dict[str, Any] = {
+            **encoded,
+            "do_sample": temperature > 0.0,
+            "max_new_tokens": max_new_tokens,
+            "pad_token_id": tokenizer.pad_token_id,
+        }
+        if generation_kwargs["do_sample"]:
+            generation_kwargs["temperature"] = temperature
+            generation_kwargs["top_p"] = top_p
+            if generator is not None:
+                generation_kwargs["generator"] = generator
+
         with torch.no_grad():
-            generated = model.generate(
-                **encoded,
-                do_sample=temperature > 0.0,
-                temperature=temperature,
-                top_p=top_p,
-                max_new_tokens=max_new_tokens,
-                pad_token_id=tokenizer.pad_token_id,
-                generator=generator,
-            )
+            generated = model.generate(**generation_kwargs)
 
         prompt_lengths = encoded["attention_mask"].sum(dim=1).tolist()
         for prompt, rendered_prompt, generated_ids, prompt_length in zip(
