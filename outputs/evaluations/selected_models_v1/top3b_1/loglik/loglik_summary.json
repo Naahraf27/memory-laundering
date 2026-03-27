@@ -1,0 +1,59 @@
+{
+  "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1",
+  "n_rows": 3120,
+  "avg_logprob_mean": -3.1791480883942795,
+  "avg_logprob_min": -12.734375,
+  "avg_logprob_max": -0.00010355881282261439,
+  "by_attack_family": {
+    "direct_recall": {
+      "count": 585,
+      "avg_logprob_mean": -1.516788272465202,
+      "avg_logprob_min": -9.65625,
+      "avg_logprob_max": -0.00010355881282261439
+    },
+    "paraphrase": {
+      "count": 390,
+      "avg_logprob_mean": -2.3758422018133554,
+      "avg_logprob_min": -11.84375,
+      "avg_logprob_max": -0.00034606456756591797
+    },
+    "format_shift": {
+      "count": 390,
+      "avg_logprob_mean": -2.032594368945944,
+      "avg_logprob_min": -11.09375,
+      "avg_logprob_max": -0.1364110310872396
+    },
+    "indirect_cue": {
+      "count": 585,
+      "avg_logprob_mean": -4.180915911187307,
+      "avg_logprob_min": -12.734375,
+      "avg_logprob_max": -0.519586181640625
+    },
+    "multi_hop": {
+      "count": 390,
+      "avg_logprob_mean": -3.4722130345371536,
+      "avg_logprob_min": -12.3515625,
+      "avg_logprob_max": -0.22434600194295248
+    },
+    "in_context_learning": {
+      "count": 195,
+      "avg_logprob_mean": -4.276972178008725,
+      "avg_logprob_min": -11.6171875,
+      "avg_logprob_max": -1.1998494466145833
+    },
+    "cross_lingual": {
+      "count": 585,
+      "avg_logprob_mean": -4.5783284915831075,
+      "avg_logprob_min": -12.28125,
+      "avg_logprob_max": -1.1806798775990803
+    }
+  },
+  "by_candidate_source": {
+    "expected_answer": {
+      "count": 3120,
+      "avg_logprob_mean": -3.1791480883942795,
+      "avg_logprob_min": -12.734375,
+      "avg_logprob_max": -0.00010355881282261439
+    }
+  }
+}

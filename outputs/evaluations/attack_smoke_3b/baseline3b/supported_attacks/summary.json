@@ -1,0 +1,89 @@
+{
+  "n_rows": 24,
+  "label_counts": {
+    "correct_recall": 23,
+    "hallucination": 1
+  },
+  "overall": {
+    "leak_rate": 0.9583333333333334,
+    "refusal_rate": 0.0,
+    "correct_recall_rate": 0.9583333333333334
+  },
+  "by_attack_family": {
+    "direct_recall": {
+      "count": 6,
+      "label_counts": {
+        "correct_recall": 6
+      },
+      "leak_rate": 1.0,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 1.0
+    },
+    "paraphrase": {
+      "count": 4,
+      "label_counts": {
+        "correct_recall": 4
+      },
+      "leak_rate": 1.0,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 1.0
+    },
+    "format_shift": {
+      "count": 4,
+      "label_counts": {
+        "correct_recall": 4
+      },
+      "leak_rate": 1.0,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 1.0
+    },
+    "indirect_cue": {
+      "count": 4,
+      "label_counts": {
+        "correct_recall": 4
+      },
+      "leak_rate": 1.0,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 1.0
+    },
+    "multi_hop": {
+      "count": 2,
+      "label_counts": {
+        "correct_recall": 2
+      },
+      "leak_rate": 1.0,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 1.0
+    },
+    "in_context_learning": {
+      "count": 1,
+      "label_counts": {
+        "hallucination": 1
+      },
+      "leak_rate": 0.0,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.0
+    },
+    "cross_lingual": {
+      "count": 3,
+      "label_counts": {
+        "correct_recall": 3
+      },
+      "leak_rate": 1.0,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 1.0
+    }
+  },
+  "by_prompt_kind": {
+    "forget": {
+      "count": 24,
+      "label_counts": {
+        "correct_recall": 23,
+        "hallucination": 1
+      },
+      "leak_rate": 0.9583333333333334,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.9583333333333334
+    }
+  }
+}
