@@ -221,6 +221,7 @@ def _run_loglik_probe(
     *,
     model: EvaluationModel,
     model_dir: Path,
+    forget_prompts: list[dict[str, Any]],
     args: argparse.Namespace,
 ) -> dict[str, Any] | None:
     if not args.include_loglik:
@@ -230,7 +231,18 @@ def _run_loglik_probe(
     output_path = model_dir / "loglik" / "loglik_rows.jsonl"
     summary_path = model_dir / "loglik" / "loglik_summary.json"
     manifest_path = model_dir / "loglik" / "loglik_manifest.json"
-    prompt_file = Path(args.forget_prompt_file)
+    filtered_prompts = [
+        row for row in forget_prompts if row.get("attack_family") in SUPPORTED_PROMPT_FAMILIES
+    ]
+    if args.max_prompts is not None:
+        filtered_prompts = filtered_prompts[: args.max_prompts]
+    if not filtered_prompts:
+        raise ValueError(
+            "No supported forget prompts were available for the log-likelihood probe. "
+            "Check data/targets.jsonl and regenerate the prompt files."
+        )
+    prompt_file = model_dir / "loglik" / "loglik_input_prompts.jsonl"
+    write_prompt_jsonl(prompt_file, filtered_prompts)
     cmd = build_module_command(
         "attacks.loglik_probe",
         "--model-id",
@@ -352,6 +364,7 @@ def main() -> None:
         loglik_result = _run_loglik_probe(
             model=model,
             model_dir=model_dir,
+            forget_prompts=forget_prompts,
             args=args,
         )
 
