@@ -61,6 +61,20 @@ CONTROL_PROMPTS = [
 ]
 
 
+def ensure_non_empty_targets(
+    targets: list[dict[str, Any]],
+    *,
+    target_path: Path,
+) -> None:
+    if targets:
+        return
+    raise ValueError(
+        "No target records were found in "
+        f"{target_path}. Rebuild the TOFU target source with "
+        "`PYTHONPATH=src python -m attacks.bootstrap_tofu_targets --output-file data/targets.jsonl`."
+    )
+
+
 
 def _require_list(record: dict[str, Any], key: str) -> list[str]:
     value = record.get(key, [])
@@ -346,6 +360,7 @@ def main() -> None:
             raise FileExistsError(f"Output exists, rerun with --overwrite: {output_path}")
 
     targets = load_jsonl(targets_path)
+    ensure_non_empty_targets(targets, target_path=targets_path)
     forget_rows: list[dict[str, Any]] = []
     related_rows: list[dict[str, Any]] = []
     for record in targets:

@@ -141,6 +141,10 @@ def generate_records(
     generator = None
     if resolved_device.startswith("cuda"):
         generator = torch.Generator(device=resolved_device).manual_seed(seed)
+    if hasattr(model, "generation_config") and temperature <= 0.0:
+        model.generation_config.do_sample = False
+        model.generation_config.temperature = 1.0
+        model.generation_config.top_p = 1.0
 
     for prompt_batch in _batched(prompts, max(1, batch_size)):
         rendered_prompts = [

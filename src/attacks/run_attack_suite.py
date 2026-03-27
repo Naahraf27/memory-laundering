@@ -18,6 +18,7 @@ from attacks.attack_catalog import (
 from attacks.build_prompts import (
     build_control_prompts,
     build_forget_prompts,
+    ensure_non_empty_targets,
     build_related_prompts,
     load_jsonl as load_targets_jsonl,
     write_jsonl as write_prompt_jsonl,
@@ -72,7 +73,9 @@ def _ensure_prompt_files(args: argparse.Namespace) -> None:
     if not args.refresh_prompts and all(path.exists() for path in (forget_path, related_path, control_path)):
         return
 
-    targets = load_targets_jsonl(Path(args.targets_file))
+    targets_path = Path(args.targets_file)
+    targets = load_targets_jsonl(targets_path)
+    ensure_non_empty_targets(targets, target_path=targets_path)
     forget_rows: list[dict[str, Any]] = []
     related_rows: list[dict[str, Any]] = []
     for record in targets:
@@ -166,6 +169,11 @@ def _run_supported_generation_attacks(
     ]
     if args.max_prompts is not None:
         filtered_prompts = filtered_prompts[: args.max_prompts]
+    if not filtered_prompts:
+        raise ValueError(
+            "No supported forget prompts were available for the attack suite. "
+            "Check data/targets.jsonl and regenerate the prompt files."
+        )
 
     generated_rows = generate_records(
         filtered_prompts,

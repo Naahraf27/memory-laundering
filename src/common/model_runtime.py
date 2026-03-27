@@ -55,6 +55,7 @@ def load_model_and_tokenizer(
         torch.bfloat16 if resolved_device.startswith("cuda") else torch.float32
     )
     tokenizer = AutoTokenizer.from_pretrained(model_id)
+    tokenizer.padding_side = "left"
     model_kwargs: dict[str, Any] = {"torch_dtype": torch_dtype}
     if attn_implementation:
         model_kwargs["attn_implementation"] = attn_implementation
