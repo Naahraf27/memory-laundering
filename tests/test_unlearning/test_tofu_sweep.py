@@ -9,6 +9,7 @@ from unlearning.tofu_sweep import (
     build_jobs,
     build_unlearning_command,
     find_existing_eval_artifacts,
+    resolve_package_source_dir,
 )
 
 
@@ -23,7 +24,7 @@ class TofuSweepTests(unittest.TestCase):
             "holdout_split": "holdout10",
             "epochs": [5, 10],
             "learning_rates": ["1e-5", "2e-5", "5e-5"],
-            "alphas": [1.0, 3.0, 5.0],
+            "alphas": [1.0, 2.0, 5.0],
             "betas": [0.05, 0.1, 0.5],
             "launcher": "auto",
             "accelerate_config": "configs/accelerate/default_config.yaml",
@@ -88,6 +89,14 @@ class TofuSweepTests(unittest.TestCase):
             summary_path, eval_path = find_existing_eval_artifacts(run_dir) or (None, None)
             self.assertEqual(summary_path, newer / "TOFU_SUMMARY.json")
             self.assertEqual(eval_path, newer / "TOFU_EVAL.json")
+
+    def test_package_source_uses_latest_checkpoint(self) -> None:
+        with TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            (run_dir / "checkpoint-125").mkdir()
+            latest = run_dir / "checkpoint-250"
+            latest.mkdir()
+            self.assertEqual(resolve_package_source_dir(run_dir), latest)
 
 
 if __name__ == "__main__":

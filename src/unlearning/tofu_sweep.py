@@ -274,6 +274,11 @@ def latest_checkpoint_dir(run_dir: Path) -> Path | None:
     return None
 
 
+def resolve_package_source_dir(run_dir: Path) -> Path:
+    """Package the final checkpoint when one exists, otherwise fall back to the run root."""
+    return latest_checkpoint_dir(run_dir) or run_dir
+
+
 def find_existing_eval_artifacts(run_dir: Path) -> tuple[Path, Path] | None:
     checkpoint = latest_checkpoint_dir(run_dir)
     if checkpoint is None:
@@ -544,7 +549,9 @@ def main() -> None:
             run_command(train_cmd, cwd=repo_root, dry_run=args.dry_run, env=src_env)
             entry["status"] = "trained" if not args.dry_run else "planned"
 
-            checkpoint_dir: Path | None = Path(args.open_unlearning_dir).resolve() / "saves" / "unlearn" / job.task_name
+            training_dir: Path | None = (
+                Path(args.open_unlearning_dir).resolve() / "saves" / "unlearn" / job.task_name
+            )
             if not args.skip_post_eval:
                 post_eval_mode = resolve_post_eval_mode(args, job)
                 entry["post_eval_mode"] = post_eval_mode
@@ -556,7 +563,7 @@ def main() -> None:
                     model_group_override=None,
                 )
                 if not args.dry_run and post_eval_mode in {"auto", "existing"}:
-                    existing = find_existing_eval_artifacts(checkpoint_dir)
+                    existing = find_existing_eval_artifacts(training_dir)
                 else:
                     existing = None
 
@@ -567,7 +574,7 @@ def main() -> None:
                     entry["copied_artifacts"] = {
                         **copy_training_artifacts(
                             job,
-                            checkpoint_dir,
+                            training_dir,
                             run_dir,
                             args.trainer,
                         ),
@@ -581,7 +588,7 @@ def main() -> None:
                     entry["summary_path"] = str(summary_path)
                     entry["eval_path"] = str(eval_path)
                 else:
-                    eval_cmd, checkpoint_dir, summary_path, eval_path, run_dir = build_post_eval_command(args, job)
+                    eval_cmd, training_dir, summary_path, eval_path, run_dir = build_post_eval_command(args, job)
                     entry["eval_command"] = eval_cmd
                     run_command(eval_cmd, cwd=repo_root, dry_run=args.dry_run, env=src_env)
                     entry["status"] = "evaluated" if not args.dry_run else "planned"
@@ -589,15 +596,17 @@ def main() -> None:
                         entry["metrics"] = load_metrics(summary_path)
                         entry["copied_artifacts"] = copy_training_artifacts(
                             job,
-                            checkpoint_dir,
+                            training_dir,
                             run_dir,
                             args.trainer,
                         )
                         entry["summary_path"] = str(summary_path)
                         entry["eval_path"] = str(eval_path)
 
-            if checkpoint_dir is not None:
-                packaged = maybe_package_and_push(args, job, checkpoint_dir)
+            if training_dir is not None:
+                package_source_dir = resolve_package_source_dir(training_dir)
+                entry["package_source_dir"] = str(package_source_dir)
+                packaged = maybe_package_and_push(args, job, package_source_dir)
                 if packaged:
                     entry.update(packaged)
                     if not args.dry_run:

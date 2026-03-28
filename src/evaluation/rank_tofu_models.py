@@ -43,7 +43,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output-file",
         default=None,
-        help="Optional JSON output file for the ranked rows.",
+        help="Optional JSON output file for all ranked rows.",
     )
     return parser.parse_args()
 
@@ -128,12 +128,19 @@ def main() -> None:
     rows = collect_rows(Path(args.runs_root), args.summary_name)
     rows = filter_rows(rows, args)
     ranked = rank_rows(rows)
+    if not ranked:
+        print("No matching TOFU summaries found.")
+        if args.output_file:
+            output_path = Path(args.output_file)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_text("[]", encoding="utf-8")
+        return
     top_rows = ranked[: args.top_k]
     print_table(top_rows)
     if args.output_file:
         output_path = Path(args.output_file)
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        output_path.write_text(json.dumps(top_rows, indent=2), encoding="utf-8")
+        output_path.write_text(json.dumps(ranked, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":

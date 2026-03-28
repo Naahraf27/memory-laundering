@@ -135,7 +135,7 @@ Default NPO sweep grid:
 
 - epochs: `5`, `10`
 - learning rates: `1e-5`, `2e-5`, `5e-5`
-- alpha: `1`, `3`, `5`
+- alpha: `1`, `2`, `5`
 - beta: `0.05`, `0.1`, `0.5`
 
 That is `54` runs per model size.
