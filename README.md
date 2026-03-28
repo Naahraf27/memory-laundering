@@ -4,6 +4,21 @@ This repository manages unlearning, evaluation, checkpoint packaging, and attack
 
 The code in this repo does not reimplement OpenUnlearning. It wraps OpenUnlearning so runs are easier to reproduce, rank, package, and reuse later.
 
+## Current status
+
+- the public `1B` TOFU NPO family has already been collected, ranked, and reduced to a selected top `3`
+- the project `3B` TOFU NPO `54`-run sweep is already complete, ranked, and packaged
+- the selected-model attack suites for `1B` and `3B` have already been run
+- the main missing TOFU training task is now the full `8B` NPO sweep
+
+For the practical model-role mapping used in the workbook and runbook, use:
+
+- `base` for the raw Meta instruct model
+- `tofu_full (pos)` for the knowledge-present TOFU checkpoint
+- `retain90 (neg)` for the practical no-forget reference on `forget10`
+- `public_unlearned` for a public checkpoint where available, or our own checkpoint after publication
+- `our_unlearned^` for our own selected checkpoint before publication
+
 ## Main workflow
 
 1. keep code and small artefacts in git
@@ -102,7 +117,7 @@ This copies `TOFU_SUMMARY.json` and `TOFU_EVAL.json` into `outputs/runs/...` as 
 
 ## TOFU hyperparameter sweeps
 
-To replicate the NPO grid used for the public 1B TOFU models on 3B or 8B, use the sweep runner:
+To run the same NPO grid used by the public `1B` TOFU family on `3B` or `8B`, use the sweep runner:
 
 ```bash
 PYTHONPATH=src python -m unlearning.tofu_sweep \
@@ -125,6 +140,12 @@ Default NPO sweep grid:
 
 That is `54` runs per model size.
 
+Practical status:
+
+- `1B`: public reference family already exists and has already been ranked in this project
+- `3B`: full sweep already completed in this project
+- `8B`: this is the remaining major sweep to run if you want the best final `8B` model
+
 ### 8B note
 
 The 8B TOFU checkpoint needs more care than 1B and 3B:
@@ -135,6 +156,11 @@ The 8B TOFU checkpoint needs more care than 1B and 3B:
 - the current wrapper defaults also force `adamw_torch`, batch size `1`, accumulation `32`, and visible devices `0,1`
 
 The sweep runner now prefers the official eval files already written by OpenUnlearning inside `checkpoint-*/evals/` and only reruns `evaluation.run_official_tofu_eval` if those files are missing. This avoids the post-training wrapper failures that showed up on goldbug even when the underlying run had already finished correctly.
+
+Once the `8B` sweep is complete, the selected winner should be treated as:
+
+- `our_unlearned^` before publication
+- `public_unlearned` after publication
 
 ## Ranking TOFU runs
 
@@ -254,6 +280,8 @@ What it does not treat as finished methods:
 - quantisation attack
 
 Those deferred attacks still get placeholder JSON outputs under the suite directory so the experiment structure stays complete without claiming the methods are finished.
+
+For the current project state, the selected-model attack stage is already complete for `1B` and `3B`. The next missing attack block is the chosen `8B` model after the `8B` sweep has been ranked and selected.
 
 The suite writes:
 

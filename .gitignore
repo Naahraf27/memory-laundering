@@ -226,3 +226,6 @@ open-unlearning/logs/
 
 # HuggingFace cache (just in case)
 .cache/
+
+
+memory_laundering_results.xlsx

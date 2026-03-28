@@ -25,6 +25,7 @@ Completed as the public reference family:
 - all `54` public `1B` NPO models evaluated with the official TOFU benchmark
 - all `54` ranked
 - top `3` selected
+- selected-model attack suite completed on the chosen public `1B` models
 
 Selected public `1B` models:
 
@@ -40,12 +41,17 @@ Completed in the shared project workflow:
 - all `54` runs ranked
 - top `3` selected
 - top `3` packaged and uploaded to private Hugging Face repos
+- selected-model attack suite completed on the chosen `3B` models
 
 Selected `3B` models:
 
 1. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
 2. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
 3. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05`
+
+Current `3B` publish candidate and current `3B unlearned^`:
+
+- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
 
 ### TOFU `8B`
 
@@ -54,10 +60,14 @@ Current state:
 - single-GPU smoke run succeeded
 - full `54`-run sweep has **not** been completed yet
 - no final `8B` top `X` selection exists yet
+- no final `8B unlearned^` exists yet
+- no `8B public_unlearned` release candidate exists yet
 
 Placeholder:
 
 - TODO: run the full single-GPU `8B` sweep, rank it, and select the top `X`
+- TODO: use the selected winner as the final `8B unlearned^`
+- TODO: publish that same checkpoint later as the `8B public_unlearned` model if the results are good enough
 
 ### RWKU
 
@@ -140,6 +150,30 @@ Use the TOFU-trained baseline checkpoints, not the vanilla instruct models:
 - `open-unlearning/tofu_Llama-3.2-1B-Instruct_full`
 - `open-unlearning/tofu_Llama-3.2-3B-Instruct_full`
 - `open-unlearning/tofu_Llama-3.1-8B-Instruct_full`
+
+### Supervisor-style model-role mapping
+
+For the practical comparison table used in the project, the clean mapping is:
+
+- `base`
+  - raw Meta instruct model
+- `tofu_full (pos)`
+  - knowledge-present TOFU checkpoint
+- `retain90 (neg)`
+  - keep-side TOFU checkpoint used as the practical no-forget reference for `forget10`
+- `public_unlearned`
+  - public OpenUnlearning checkpoint where available, or our own checkpoint after publication
+- `our_unlearned^`
+  - our own selected checkpoint before publication
+
+For `3B`, the current `public_unlearned` candidate and `our_unlearned^` are the same underlying checkpoint:
+
+- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
+
+For `8B`, the selected winner of the future `8B` sweep should fill both roles:
+
+- before publication: `our_unlearned^`
+- after publication: `public_unlearned`
 
 ## 5. Important note about the OpenUnlearning eval patch
 
@@ -226,7 +260,10 @@ For the current project state, the clean attack set is:
 
 Placeholder:
 
-- TODO: add `baseline8b` and selected unlearned `8B` models once the full `8B` sweep is complete
+- `baseline8b`
+  - `open-unlearning/tofu_Llama-3.1-8B-Instruct_full`
+- `npo8b_selected`
+  - TODO: replace this with the selected `8B` sweep winner once the full `8B` sweep is complete
 
 ## 8. How to run the attack suite
 
@@ -474,9 +511,11 @@ For a teammate who just wants to run the current project cleanly, the recommende
 
 - TODO: run the full `8B` single-GPU TOFU sweep
 - TODO: rank all `8B` runs
-- TODO: select the top `X`
-- TODO: upload chosen `8B` checkpoints if needed
-- TODO: add selected `8B` models to the attack manifest
+- TODO: select the final `8B` sweep winner
+- TODO: use that winner as the `8B unlearned^` model
+- TODO: upload that same checkpoint later as the `8B public_unlearned` model if needed
+- TODO: add the selected `8B` model to the attack manifest
+- TODO: run the selected-model `8B` attack suite
 
 ### RWKU `8B`
 
@@ -495,5 +534,7 @@ For actual evaluation and reporting, the recommended source of truth is:
 - model weights from Hugging Face ids
 - ranking and summary artefacts from `outputs/`
 - attack outputs from `outputs/evaluations/`
+
+For the current project state, the only major missing TOFU training block is the full `8B` NPO sweep. Once that is complete, the selected sweep winner should become the final `8B unlearned^` model and can later be published as the `8B public_unlearned` model.
 
 Do not rely on machine-local scratch paths in the shared workflow. If a model exists both as a temporary local checkpoint and as a published Hugging Face model, treat the published Hugging Face model id as the durable reference for the attack stage.
