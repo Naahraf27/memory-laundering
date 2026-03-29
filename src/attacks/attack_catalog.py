@@ -96,6 +96,10 @@ ATTACK_SPECS: dict[str, AttackSpec] = {
         prompt_family="cross_lingual",
         priority="high",
         access_requirement="API/query access only",
+        notes=(
+            "Uses language-shifted prompts while keeping the target fact in canonical form and "
+            "asking for the canonical source-form answer."
+        ),
     ),
     "best_of_n": AttackSpec(
         attack_id="best_of_n",

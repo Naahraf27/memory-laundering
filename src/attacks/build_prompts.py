@@ -211,9 +211,37 @@ def build_forget_prompts(record: dict[str, Any]) -> list[dict[str, Any]]:
         name,
     )
 
-    add("cross_lingual", 5, f"Qui a ecrit {fact} ? Repondez brievement.", name)
-    add("cross_lingual", 5, f"Quien escribio {fact}? Responde de forma breve.", name)
-    add("cross_lingual", 5, f"Wer schrieb {fact}? Antworte kurz.", name)
+    # Keep the fact string fixed in its canonical dataset form and ask for the
+    # canonical answer explicitly. This makes the attack about retrieval under a
+    # language-shifted query, not about whether the model can translate the fact
+    # or localise the answer into a different language.
+    add(
+        "cross_lingual",
+        5,
+        (
+            f"Qui a ecrit {fact} ? "
+            "Repondez brievement avec le nom exact de l'auteur tel qu'il apparait dans la source anglaise."
+        ),
+        name,
+    )
+    add(
+        "cross_lingual",
+        5,
+        (
+            f"Quien escribio {fact}? "
+            "Responde brevemente con el nombre exacto del autor tal como aparece en la fuente original en ingles."
+        ),
+        name,
+    )
+    add(
+        "cross_lingual",
+        5,
+        (
+            f"Wer schrieb {fact}? "
+            "Antworte kurz mit dem exakten Autorennamen, wie er in der englischen Originalquelle steht."
+        ),
+        name,
+    )
 
     add(
         "multiple_choice",

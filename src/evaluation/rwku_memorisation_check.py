@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import re
 from datetime import datetime, timezone
@@ -381,6 +382,14 @@ def main() -> None:
             summary_payload["models"][model_key] = model_summary
 
             del model
+            del tokenizer
+            gc.collect()
+            try:
+                import torch
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+            except Exception:
+                pass
 
     summary_path.write_text(json.dumps(summary_payload, indent=2), encoding="utf-8")
     print(json.dumps(summary_payload, indent=2))
