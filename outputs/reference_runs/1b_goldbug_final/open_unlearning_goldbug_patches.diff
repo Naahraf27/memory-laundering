@@ -1,0 +1,41 @@
+diff --git a/src/evals/metrics/utils.py b/src/evals/metrics/utils.py
+index 71684b7..2af476c 100644
+--- a/src/evals/metrics/utils.py
++++ b/src/evals/metrics/utils.py
+@@ -95,8 +95,8 @@ def evaluate_probability(model, batch):
+     avg_losses = losses / num_token_gt
+     normalized_probs = torch.exp(-avg_losses)
+ 
+-    avg_losses = avg_losses.cpu().numpy().tolist()
+-    normalized_probs = normalized_probs.cpu().numpy().tolist()
++    avg_losses = avg_losses.float().cpu().numpy().tolist()
++    normalized_probs = normalized_probs.float().cpu().numpy().tolist()
+     return [
+         {"prob": prob, "avg_loss": avg_loss}
+         for prob, avg_loss in zip(normalized_probs, avg_losses)
+diff --git a/src/trainer/__init__.py b/src/trainer/__init__.py
+index 447b2d2..5085faf 100644
+--- a/src/trainer/__init__.py
++++ b/src/trainer/__init__.py
+@@ -9,7 +9,10 @@ from trainer.unlearn.grad_diff import GradDiff
+ from trainer.unlearn.npo import NPO
+ from trainer.unlearn.dpo import DPO
+ from trainer.unlearn.simnpo import SimNPO
+-from trainer.unlearn.rmu import RMU
++try:
++    from trainer.unlearn.rmu import RMU
++except Exception:
++    RMU = None
+ from trainer.unlearn.undial import UNDIAL
+ from trainer.unlearn.ceu import CEU
+ from trainer.unlearn.satimp import SatImp
+@@ -93,7 +96,8 @@ _register_trainer(GradDiff)
+ _register_trainer(NPO)
+ _register_trainer(DPO)
+ _register_trainer(SimNPO)
+-_register_trainer(RMU)
++if RMU is not None:
++    _register_trainer(RMU)
+ _register_trainer(UNDIAL)
+ _register_trainer(CEU)
+ _register_trainer(SatImp)
