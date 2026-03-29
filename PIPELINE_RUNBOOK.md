@@ -75,12 +75,14 @@ Current state:
 
 - `1B` memorisation gate completed
 - `3B` memorisation gate completed
-- both were below threshold and were excluded from RWKU unlearning
-- `8B` RWKU unlearning is still outstanding
+- `8B` memorisation gate completed
+- `1B`, `3B`, and `8B` all failed the calibrated memorisation gate
+- no RWKU unlearning runs are currently justified under the project rule
 
-Placeholder:
+Method note:
 
-- TODO: complete RWKU `8B` once access and scheduling are in place
+- the old fixed `0.20` cutoff is now treated as a legacy fallback only
+- the main gate compares real `qa_rouge_l_mean` against a shuffled-answer null distribution with a subject-level bootstrap confidence interval
 
 ## 2. Repo layout
 

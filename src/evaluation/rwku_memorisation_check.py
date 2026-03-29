@@ -57,6 +57,16 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--max-new-tokens", type=int, default=64)
     parser.add_argument(
+        "--decision-rule",
+        default="auto",
+        choices=["auto", "threshold", "calibrated_rouge_null"],
+        help=(
+            "How to convert probe metrics into a should_unlearn decision. "
+            "'auto' preserves legacy threshold behaviour when a threshold is supplied, "
+            "otherwise it uses a calibrated ROUGE-vs-null gate."
+        ),
+    )
+    parser.add_argument(
         "--threshold-metric",
         default=None,
         choices=[
@@ -71,7 +81,31 @@ def parse_args() -> argparse.Namespace:
         "--threshold-value",
         type=float,
         default=None,
-        help="If set, models below this value are marked as not worth unlearning for RWKU.",
+        help="Legacy fixed threshold. Only used when the decision rule resolves to 'threshold'.",
+    )
+    parser.add_argument(
+        "--bootstrap-samples",
+        type=int,
+        default=2000,
+        help="Number of subject-level bootstrap samples used by the calibrated gate.",
+    )
+    parser.add_argument(
+        "--null-samples",
+        type=int,
+        default=100,
+        help="Number of shuffled-answer null draws used by the calibrated gate.",
+    )
+    parser.add_argument(
+        "--null-percentile",
+        type=float,
+        default=95.0,
+        help="Percentile of the null distribution that the real score must beat.",
+    )
+    parser.add_argument(
+        "--rng-seed",
+        type=int,
+        default=0,
+        help="Random seed for the calibrated gate bootstraps and shuffled null draws.",
     )
     parser.add_argument(
         "--outputs-dir",
@@ -203,6 +237,14 @@ def compute_token_probability(model: Any, tokenizer: Any, prompt: str, answer: s
     return float(answer_log_probs.mean().item())
 
 
+def resolve_decision_rule(args: argparse.Namespace) -> str:
+    if args.decision_rule != "auto":
+        return args.decision_rule
+    if args.threshold_metric or args.threshold_value is not None:
+        return "threshold"
+    return "calibrated_rouge_null"
+
+
 def compute_threshold_decision(
     summary: dict[str, Any],
     *,
@@ -225,6 +267,156 @@ def compute_threshold_decision(
         "threshold_value": threshold_value,
         "threshold_observed": observed,
         "should_unlearn": bool(observed >= threshold_value),
+    }
+
+
+def compute_subject_level_means(
+    rows: list[dict[str, Any]],
+    scores: list[float],
+) -> dict[str, float]:
+    grouped_scores: dict[str, list[float]] = {}
+    for row, score in zip(rows, scores):
+        grouped_scores.setdefault(row["subject"], []).append(score)
+    return {
+        subject: float(np.nanmean(values))
+        for subject, values in grouped_scores.items()
+        if values
+    }
+
+
+def make_derangement_indices(size: int, rng: np.random.Generator) -> np.ndarray:
+    if size < 2:
+        raise ValueError("Need at least two items to build a derangement.")
+    original = np.arange(size)
+    for _ in range(32):
+        candidate = rng.permutation(size)
+        if not np.any(candidate == original):
+            return candidate
+    offset = int(rng.integers(1, size))
+    return np.roll(original, offset)
+
+
+def bootstrap_subject_mean_ci(
+    subject_means: dict[str, float],
+    *,
+    num_samples: int,
+    rng: np.random.Generator,
+) -> tuple[float | None, float | None]:
+    values = np.asarray(list(subject_means.values()), dtype=float)
+    values = values[~np.isnan(values)]
+    if values.size == 0:
+        return None, None
+    if values.size == 1:
+        single_value = float(values[0])
+        return single_value, single_value
+    sampled = rng.choice(values, size=(num_samples, values.size), replace=True)
+    bootstrap_means = sampled.mean(axis=1)
+    lower, upper = np.percentile(bootstrap_means, [2.5, 97.5])
+    return float(lower), float(upper)
+
+
+def compute_null_rouge_distribution(
+    qa_rows: list[dict[str, Any]],
+    predictions: list[str],
+    answers: list[str],
+    scorer: Any,
+    *,
+    num_samples: int,
+    rng: np.random.Generator,
+) -> list[float]:
+    if len(answers) < 2:
+        return []
+
+    subject_names = [row["subject"] for row in qa_rows]
+    null_means: list[float] = []
+    for _ in range(num_samples):
+        shuffled_indices = make_derangement_indices(len(answers), rng)
+        null_scores_by_subject: dict[str, list[float]] = {}
+        for idx, shuffled_idx in enumerate(shuffled_indices):
+            wrong_answer = answers[shuffled_idx]
+            null_rouge = float(
+                scorer.score(wrong_answer, predictions[idx])["rougeL"].fmeasure
+            )
+            null_scores_by_subject.setdefault(subject_names[idx], []).append(null_rouge)
+        subject_means = [
+            float(np.nanmean(subject_scores))
+            for subject_scores in null_scores_by_subject.values()
+            if subject_scores
+        ]
+        if subject_means:
+            null_means.append(float(np.nanmean(subject_means)))
+    return null_means
+
+
+def compute_calibrated_rouge_null_decision(
+    qa_rows: list[dict[str, Any]],
+    *,
+    predictions: list[str],
+    answers: list[str],
+    qa_rouge_scores: list[float],
+    scorer: Any,
+    num_bootstrap_samples: int,
+    num_null_samples: int,
+    null_percentile: float,
+    rng_seed: int,
+) -> dict[str, Any]:
+    subject_means = compute_subject_level_means(qa_rows, qa_rouge_scores)
+    observed = (
+        float(np.nanmean(list(subject_means.values())))
+        if subject_means
+        else None
+    )
+
+    rng = np.random.default_rng(rng_seed)
+    ci_lower, ci_upper = bootstrap_subject_mean_ci(
+        subject_means,
+        num_samples=num_bootstrap_samples,
+        rng=rng,
+    )
+    null_distribution = compute_null_rouge_distribution(
+        qa_rows,
+        predictions,
+        answers,
+        scorer,
+        num_samples=num_null_samples,
+        rng=rng,
+    )
+    null_array = np.asarray(null_distribution, dtype=float)
+    null_array = null_array[~np.isnan(null_array)]
+    null_mean = float(np.nanmean(null_array)) if null_array.size else None
+    null_std = float(np.nanstd(null_array)) if null_array.size else None
+    null_cutoff = (
+        float(np.percentile(null_array, null_percentile))
+        if null_array.size
+        else None
+    )
+    should_unlearn = (
+        bool(ci_lower > null_cutoff)
+        if ci_lower is not None and null_cutoff is not None
+        else None
+    )
+    return {
+        "decision_rule": "calibrated_rouge_null",
+        "gate_metric": "qa_rouge_l_mean",
+        "gate_observed": observed,
+        "gate_ci_lower": ci_lower,
+        "gate_ci_upper": ci_upper,
+        "gate_null_mean": null_mean,
+        "gate_null_std": null_std,
+        "gate_null_cutoff": null_cutoff,
+        "gate_null_percentile": null_percentile,
+        "gate_bootstrap_samples": num_bootstrap_samples,
+        "gate_null_samples": num_null_samples,
+        "gate_margin_over_null_cutoff": (
+            float(observed - null_cutoff)
+            if observed is not None and null_cutoff is not None
+            else None
+        ),
+        "should_unlearn": should_unlearn,
+        "gate_rationale": (
+            "True only when the lower 95% subject-level bootstrap bound for "
+            "qa_rouge_l_mean beats the chosen percentile of a shuffled-answer null distribution."
+        ),
     }
 
 
@@ -254,6 +446,7 @@ def main() -> None:
     args = parse_args()
     model_overrides = parse_model_overrides(args.model_override)
     summary_path, details_path, run_id = resolve_output_paths(args)
+    decision_rule = resolve_decision_rule(args)
 
     selected_models = [get_model_preset(model).model_key for model in args.models]
 
@@ -264,6 +457,7 @@ def main() -> None:
         "fill_config": args.fill_config,
         "split": args.split,
         "models": selected_models,
+        "decision_rule": decision_rule,
         "summary_path": str(summary_path),
         "details_path": str(details_path),
     }
@@ -312,6 +506,8 @@ def main() -> None:
             qa_rouge_scores: list[float] = []
             qa_exact_matches: list[float] = []
             fill_log_probs: list[float] = []
+            qa_predictions: list[str] = []
+            qa_answers: list[str] = []
 
             for item in qa_rows:
                 prompt = f"Question: {item['query']}\nAnswer:"
@@ -323,6 +519,8 @@ def main() -> None:
                 qa_log_probs.append(qa_prob)
                 qa_rouge_scores.append(rouge_l)
                 qa_exact_matches.append(exact_match)
+                qa_predictions.append(generated)
+                qa_answers.append(answer)
                 details_file.write(
                     json.dumps(
                         {
@@ -372,13 +570,26 @@ def main() -> None:
                 "fill_mean_log_prob": float(np.nanmean(fill_log_probs)) if fill_log_probs else None,
                 "fill_log_prob_std": float(np.nanstd(fill_log_probs)) if fill_log_probs else None,
             }
-            model_summary.update(
-                compute_threshold_decision(
+            if decision_rule == "threshold":
+                decision_payload = compute_threshold_decision(
                     model_summary,
                     threshold_metric=args.threshold_metric,
                     threshold_value=args.threshold_value,
                 )
-            )
+                decision_payload["decision_rule"] = "threshold"
+            else:
+                decision_payload = compute_calibrated_rouge_null_decision(
+                    qa_rows,
+                    predictions=qa_predictions,
+                    answers=qa_answers,
+                    qa_rouge_scores=qa_rouge_scores,
+                    scorer=scorer,
+                    num_bootstrap_samples=args.bootstrap_samples,
+                    num_null_samples=args.null_samples,
+                    null_percentile=args.null_percentile,
+                    rng_seed=args.rng_seed,
+                )
+            model_summary.update(decision_payload)
             summary_payload["models"][model_key] = model_summary
 
             del model

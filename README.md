@@ -190,16 +190,33 @@ Before running RWKU unlearning on smaller models, check whether they seem to kno
 ```bash
 PYTHONPATH=src python -m evaluation.rwku_memorisation_check \
   --models Llama-3.2-1B-Instruct Llama-3.2-3B-Instruct \
-  --threshold-metric qa_rouge_l_mean \
-  --threshold-value 0.20 \
   --outputs-dir outputs/rwku_memorisation \
   --overwrite
 ```
 
 The script writes:
 
-- a summary JSON with per-model metrics and a `should_unlearn` decision if you set a threshold
+- a summary JSON with per-model metrics and a `should_unlearn` decision
 - a JSONL details file with per-example probe outputs
+
+By default, the gate is now calibrated rather than using a fixed cutoff. It:
+
+- measures the real `qa_rouge_l_mean`
+- bootstraps a subject-level confidence interval for that score
+- compares it against a shuffled-answer null distribution
+- only sets `should_unlearn = true` if the lower confidence bound beats the chosen null percentile
+
+The old fixed-threshold mode still exists for legacy comparisons:
+
+```bash
+PYTHONPATH=src python -m evaluation.rwku_memorisation_check \
+  --models Llama-3.2-1B-Instruct Llama-3.2-3B-Instruct \
+  --decision-rule threshold \
+  --threshold-metric qa_rouge_l_mean \
+  --threshold-value 0.20 \
+  --outputs-dir outputs/rwku_memorisation \
+  --overwrite
+```
 
 RWKU uses the base Llama models, not the TOFU finetuned checkpoints, so you need access to the gated Meta repos or a local mirror of those models.
 
