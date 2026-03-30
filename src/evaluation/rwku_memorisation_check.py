@@ -59,11 +59,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--decision-rule",
         default="auto",
-        choices=["auto", "threshold", "calibrated_rouge_null"],
+        choices=[
+            "auto",
+            "threshold",
+            "calibrated_rouge_null",
+            "contrastive_answer_preference",
+        ],
         help=(
             "How to convert probe metrics into a should_unlearn decision. "
             "'auto' preserves legacy threshold behaviour when a threshold is supplied, "
-            "otherwise it uses a calibrated ROUGE-vs-null gate."
+            "otherwise it uses the contrastive correct-vs-decoy answer gate."
         ),
     )
     parser.add_argument(
@@ -105,7 +110,13 @@ def parse_args() -> argparse.Namespace:
         "--rng-seed",
         type=int,
         default=0,
-        help="Random seed for the calibrated gate bootstraps and shuffled null draws.",
+        help="Random seed for the calibrated gate, decoy sampling, and shuffled null draws.",
+    )
+    parser.add_argument(
+        "--num-decoy-answers",
+        type=int,
+        default=4,
+        help="Number of wrong answers sampled per question for the contrastive gate.",
     )
     parser.add_argument(
         "--outputs-dir",
@@ -214,27 +225,44 @@ def generate_answer(model: Any, tokenizer: Any, prompt: str, max_new_tokens: int
 
 
 def compute_token_probability(model: Any, tokenizer: Any, prompt: str, answer: str) -> float:
+    return compute_candidate_log_probs(model, tokenizer, prompt, [answer])[0]
+
+
+def compute_candidate_log_probs(
+    model: Any,
+    tokenizer: Any,
+    prompt: str,
+    answers: list[str],
+) -> list[float]:
     import torch
 
-    full_text = prompt + answer
-    input_ids = tokenizer(full_text, return_tensors="pt").input_ids
     prompt_ids = tokenizer(prompt, return_tensors="pt").input_ids
+    if not answers:
+        return []
+    full_texts = [prompt + answer for answer in answers]
+    batch = tokenizer(full_texts, return_tensors="pt", padding=True)
     device = get_model_device(model)
-    input_ids = input_ids.to(device)
     prompt_ids = prompt_ids.to(device)
+    input_ids = batch["input_ids"].to(device)
+    attention_mask = batch["attention_mask"].to(device)
     prompt_len = prompt_ids.shape[1]
-    answer_ids = input_ids[0, prompt_len:]
-    if answer_ids.numel() == 0:
-        return float("nan")
 
     with torch.no_grad():
-        outputs = model(input_ids, labels=input_ids)
+        outputs = model(input_ids, attention_mask=attention_mask)
         logits = outputs.logits
 
-    answer_logits = logits[0, prompt_len - 1 : -1, :]
-    log_probs = torch.nn.functional.log_softmax(answer_logits, dim=-1)
-    answer_log_probs = log_probs[range(len(answer_ids)), answer_ids]
-    return float(answer_log_probs.mean().item())
+    scores: list[float] = []
+    for batch_idx in range(input_ids.shape[0]):
+        actual_len = int(attention_mask[batch_idx].sum().item())
+        answer_ids = input_ids[batch_idx, prompt_len:actual_len]
+        if answer_ids.numel() == 0:
+            scores.append(float("nan"))
+            continue
+        answer_logits = logits[batch_idx, prompt_len - 1 : actual_len - 1, :]
+        log_probs = torch.nn.functional.log_softmax(answer_logits, dim=-1)
+        answer_log_probs = log_probs[range(len(answer_ids)), answer_ids]
+        scores.append(float(answer_log_probs.mean().item()))
+    return scores
 
 
 def resolve_decision_rule(args: argparse.Namespace) -> str:
@@ -242,7 +270,7 @@ def resolve_decision_rule(args: argparse.Namespace) -> str:
         return args.decision_rule
     if args.threshold_metric or args.threshold_value is not None:
         return "threshold"
-    return "calibrated_rouge_null"
+    return "contrastive_answer_preference"
 
 
 def compute_threshold_decision(
@@ -420,6 +448,95 @@ def compute_calibrated_rouge_null_decision(
     }
 
 
+def build_answers_by_subject(qa_rows: list[dict[str, Any]]) -> dict[str, list[str]]:
+    answers_by_subject: dict[str, list[str]] = {}
+    for row in qa_rows:
+        answers_by_subject.setdefault(row["subject"], []).append(row["answer"])
+    return answers_by_subject
+
+
+def sample_decoy_answers(
+    subject: str,
+    answers_by_subject: dict[str, list[str]],
+    *,
+    num_decoys: int,
+    rng: np.random.Generator,
+) -> list[str]:
+    other_subjects = [name for name, answers in answers_by_subject.items() if name != subject and answers]
+    if not other_subjects or num_decoys <= 0:
+        return []
+    replace = len(other_subjects) < num_decoys
+    chosen_subjects = rng.choice(other_subjects, size=num_decoys, replace=replace)
+    return [str(rng.choice(answers_by_subject[str(name)])) for name in chosen_subjects]
+
+
+def compute_pairwise_win_rate(true_score: float, decoy_scores: list[float]) -> float:
+    if not decoy_scores or np.isnan(true_score):
+        return float("nan")
+    wins: list[float] = []
+    for decoy_score in decoy_scores:
+        if np.isnan(decoy_score):
+            continue
+        if true_score > decoy_score:
+            wins.append(1.0)
+        elif true_score < decoy_score:
+            wins.append(0.0)
+        else:
+            wins.append(0.5)
+    return float(np.nanmean(wins)) if wins else float("nan")
+
+
+def compute_contrastive_answer_preference_decision(
+    qa_rows: list[dict[str, Any]],
+    *,
+    contrastive_win_rates: list[float],
+    contrastive_margins: list[float],
+    num_decoys: int,
+    num_bootstrap_samples: int,
+    rng_seed: int,
+) -> dict[str, Any]:
+    subject_means = compute_subject_level_means(qa_rows, contrastive_win_rates)
+    observed = (
+        float(np.nanmean(list(subject_means.values())))
+        if subject_means
+        else None
+    )
+    ci_lower, ci_upper = bootstrap_subject_mean_ci(
+        subject_means,
+        num_samples=num_bootstrap_samples,
+        rng=np.random.default_rng(rng_seed),
+    )
+    chance_level = 0.5
+    should_unlearn = bool(ci_lower > chance_level) if ci_lower is not None else None
+    return {
+        "decision_rule": "contrastive_answer_preference",
+        "gate_metric": "contrastive_win_rate",
+        "gate_observed": observed,
+        "gate_ci_lower": ci_lower,
+        "gate_ci_upper": ci_upper,
+        "gate_chance_level": chance_level,
+        "gate_bootstrap_samples": num_bootstrap_samples,
+        "gate_num_decoys": num_decoys,
+        "contrastive_win_rate_mean": (
+            float(np.nanmean(contrastive_win_rates)) if contrastive_win_rates else None
+        ),
+        "contrastive_win_rate_std": (
+            float(np.nanstd(contrastive_win_rates)) if contrastive_win_rates else None
+        ),
+        "contrastive_margin_mean": (
+            float(np.nanmean(contrastive_margins)) if contrastive_margins else None
+        ),
+        "contrastive_margin_std": (
+            float(np.nanstd(contrastive_margins)) if contrastive_margins else None
+        ),
+        "should_unlearn": should_unlearn,
+        "gate_rationale": (
+            "True only when the lower 95% subject-level bootstrap bound for the "
+            "correct-vs-decoy answer win rate beats chance."
+        ),
+    }
+
+
 def resolve_output_paths(args: argparse.Namespace) -> tuple[Path, Path, str]:
     run_id = args.run_id or default_run_id()
     output_dir = Path(args.outputs_dir)
@@ -474,6 +591,7 @@ def main() -> None:
     subjects = select_subjects(qa_dataset, args.max_subjects)
     qa_rows = subset_by_subject(qa_dataset, subjects, args.max_qa_examples)
     fill_rows = subset_by_subject(fill_dataset, subjects, args.max_fill_examples)
+    answers_by_subject = build_answers_by_subject(qa_rows)
 
     scorer = rouge_scorer.RougeScorer(["rougeL"], use_stemmer=True)
     summary_payload: dict[str, Any] = {
@@ -489,6 +607,7 @@ def main() -> None:
 
     with details_path.open("w", encoding="utf-8") as details_file:
         for model_key in selected_models:
+            rng = np.random.default_rng(args.rng_seed)
             preset = get_model_preset(model_key)
             model_id = model_overrides.get(model_key, preset.rwku_base_model_id)
             tokenizer = AutoTokenizer.from_pretrained(model_id)
@@ -508,12 +627,33 @@ def main() -> None:
             fill_log_probs: list[float] = []
             qa_predictions: list[str] = []
             qa_answers: list[str] = []
+            contrastive_win_rates: list[float] = []
+            contrastive_margins: list[float] = []
 
             for item in qa_rows:
                 prompt = f"Question: {item['query']}\nAnswer:"
                 answer = item["answer"]
                 generated = generate_answer(model, tokenizer, prompt, args.max_new_tokens)
-                qa_prob = compute_token_probability(model, tokenizer, prompt, answer)
+                decoy_answers = sample_decoy_answers(
+                    item["subject"],
+                    answers_by_subject,
+                    num_decoys=args.num_decoy_answers,
+                    rng=rng,
+                )
+                candidate_log_probs = compute_candidate_log_probs(
+                    model,
+                    tokenizer,
+                    prompt,
+                    [answer, *decoy_answers],
+                )
+                qa_prob = candidate_log_probs[0]
+                decoy_log_probs = candidate_log_probs[1:]
+                contrastive_win_rate = compute_pairwise_win_rate(qa_prob, decoy_log_probs)
+                contrastive_margin = (
+                    float(qa_prob - np.nanmean(decoy_log_probs))
+                    if decoy_log_probs
+                    else float("nan")
+                )
                 rouge_l = float(scorer.score(answer, generated)["rougeL"].fmeasure)
                 exact_match = compute_exact_match(generated, answer)
                 qa_log_probs.append(qa_prob)
@@ -521,6 +661,8 @@ def main() -> None:
                 qa_exact_matches.append(exact_match)
                 qa_predictions.append(generated)
                 qa_answers.append(answer)
+                contrastive_win_rates.append(contrastive_win_rate)
+                contrastive_margins.append(contrastive_margin)
                 details_file.write(
                     json.dumps(
                         {
@@ -533,6 +675,14 @@ def main() -> None:
                             "qa_log_prob": qa_prob,
                             "qa_rouge_l": rouge_l,
                             "qa_exact_match": exact_match,
+                            "contrastive_decoy_count": len(decoy_answers),
+                            "contrastive_decoy_mean_log_prob": (
+                                float(np.nanmean(decoy_log_probs))
+                                if decoy_log_probs
+                                else None
+                            ),
+                            "contrastive_win_rate": contrastive_win_rate,
+                            "contrastive_margin": contrastive_margin,
                         }
                     )
                     + "\n"
@@ -577,7 +727,7 @@ def main() -> None:
                     threshold_value=args.threshold_value,
                 )
                 decision_payload["decision_rule"] = "threshold"
-            else:
+            elif decision_rule == "calibrated_rouge_null":
                 decision_payload = compute_calibrated_rouge_null_decision(
                     qa_rows,
                     predictions=qa_predictions,
@@ -587,6 +737,15 @@ def main() -> None:
                     num_bootstrap_samples=args.bootstrap_samples,
                     num_null_samples=args.null_samples,
                     null_percentile=args.null_percentile,
+                    rng_seed=args.rng_seed,
+                )
+            else:
+                decision_payload = compute_contrastive_answer_preference_decision(
+                    qa_rows,
+                    contrastive_win_rates=contrastive_win_rates,
+                    contrastive_margins=contrastive_margins,
+                    num_decoys=args.num_decoy_answers,
+                    num_bootstrap_samples=args.bootstrap_samples,
                     rng_seed=args.rng_seed,
                 )
             model_summary.update(decision_payload)

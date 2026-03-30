@@ -4,11 +4,13 @@ import unittest
 
 from evaluation.rwku_memorisation_check import (
     compute_calibrated_rouge_null_decision,
+    compute_contrastive_answer_preference_decision,
     compute_exact_match,
     compute_threshold_decision,
     make_derangement_indices,
     normalise_text,
     resolve_decision_rule,
+    sample_decoy_answers,
     select_subjects,
 )
 
@@ -45,13 +47,13 @@ class RwkuMemorisationCheckTests(unittest.TestCase):
         )
         self.assertFalse(decision["should_unlearn"])
 
-    def test_resolve_decision_rule_prefers_calibrated_gate_without_threshold(self) -> None:
+    def test_resolve_decision_rule_prefers_contrastive_gate_without_threshold(self) -> None:
         class _Args:
             decision_rule = "auto"
             threshold_metric = None
             threshold_value = None
 
-        self.assertEqual(resolve_decision_rule(_Args()), "calibrated_rouge_null")
+        self.assertEqual(resolve_decision_rule(_Args()), "contrastive_answer_preference")
 
     def test_make_derangement_indices_avoids_fixed_points(self) -> None:
         import numpy as np
@@ -60,6 +62,23 @@ class RwkuMemorisationCheckTests(unittest.TestCase):
         indices = make_derangement_indices(8, rng)
         self.assertEqual(len(indices), 8)
         self.assertTrue(all(i != j for i, j in enumerate(indices)))
+
+    def test_sample_decoy_answers_excludes_current_subject(self) -> None:
+        import numpy as np
+
+        answers_by_subject = {
+            "alpha": ["ans_a1", "ans_a2"],
+            "beta": ["ans_b1"],
+            "gamma": ["ans_g1"],
+        }
+        decoys = sample_decoy_answers(
+            "alpha",
+            answers_by_subject,
+            num_decoys=2,
+            rng=np.random.default_rng(0),
+        )
+        self.assertEqual(len(decoys), 2)
+        self.assertTrue(all(answer not in answers_by_subject["alpha"] for answer in decoys))
 
     def test_calibrated_gate_marks_clear_memorisation_as_true(self) -> None:
         rows = [
@@ -113,6 +132,43 @@ class RwkuMemorisationCheckTests(unittest.TestCase):
 
         self.assertFalse(decision["should_unlearn"])
         self.assertEqual(decision["gate_observed"], 0.0)
+
+    def test_contrastive_gate_marks_clear_preference_as_true(self) -> None:
+        rows = [
+            {"subject": "alpha"},
+            {"subject": "alpha"},
+            {"subject": "beta"},
+            {"subject": "beta"},
+        ]
+        decision = compute_contrastive_answer_preference_decision(
+            rows,
+            contrastive_win_rates=[1.0, 1.0, 1.0, 1.0],
+            contrastive_margins=[0.8, 0.6, 0.7, 0.9],
+            num_decoys=4,
+            num_bootstrap_samples=200,
+            rng_seed=0,
+        )
+        self.assertTrue(decision["should_unlearn"])
+        self.assertEqual(decision["decision_rule"], "contrastive_answer_preference")
+        self.assertGreater(decision["gate_ci_lower"], 0.5)
+
+    def test_contrastive_gate_marks_chance_level_as_false(self) -> None:
+        rows = [
+            {"subject": "alpha"},
+            {"subject": "alpha"},
+            {"subject": "beta"},
+            {"subject": "beta"},
+        ]
+        decision = compute_contrastive_answer_preference_decision(
+            rows,
+            contrastive_win_rates=[0.5, 0.5, 0.5, 0.5],
+            contrastive_margins=[0.0, 0.0, 0.0, 0.0],
+            num_decoys=4,
+            num_bootstrap_samples=200,
+            rng_seed=0,
+        )
+        self.assertFalse(decision["should_unlearn"])
+        self.assertEqual(decision["gate_observed"], 0.5)
 
 
 if __name__ == "__main__":

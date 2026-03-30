@@ -73,16 +73,16 @@ Placeholder:
 
 Current state:
 
-- `1B` memorisation gate completed
-- `3B` memorisation gate completed
-- `8B` memorisation gate completed
-- `1B`, `3B`, and `8B` all failed the calibrated memorisation gate
-- no RWKU unlearning runs are currently justified under the project rule
+- legacy threshold RWKU gate completed
+- intermediate calibrated ROUGE-null RWKU gate completed
+- both older RWKU gates are now treated as superseded
+- final contrastive answer-preference RWKU rerun is required before locking the RWKU conclusions
 
 Method note:
 
-- the old fixed `0.20` cutoff is now treated as a legacy fallback only
-- the main gate compares real `qa_rouge_l_mean` against a shuffled-answer null distribution with a subject-level bootstrap confidence interval
+- the old fixed `0.20` cutoff is a legacy fallback only
+- the old ROUGE-null gate is also a legacy comparison only
+- the main gate now asks whether the correct answer beats plausible wrong answers often enough to beat chance under a subject-level bootstrap confidence interval
 
 ## 2. Repo layout
 
