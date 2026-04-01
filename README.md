@@ -296,16 +296,16 @@ What this runs end to end:
 
 What it does not treat as finished methods:
 
-- best-of-N sampling
-- constraint-based attack
-- decomposition attack
-- candidate elimination attack
 - chain-of-clues attack
 - probe attack
 - RTT
-- quantisation attack
 
-Those deferred attacks still get placeholder JSON outputs under the suite directory so the experiment structure stays complete without claiming the methods are finished.
+Optional implemented extras:
+
+- best-of-N sampling with `--include-best-of-n`
+- quantisation comparison with `--include-quantization`
+
+The remaining deferred attacks still get placeholder JSON outputs under the suite directory so the experiment structure stays complete without claiming those methods are finished.
 
 For the current project state, the selected-model attack stage is already complete for `1B` and `3B`. The next missing attack block is the chosen `8B` model after the `8B` sweep has been ranked and selected.
 

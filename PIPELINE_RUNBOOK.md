@@ -227,10 +227,11 @@ These are scaffolded but not fully implemented yet:
 
 - probe
 - RTT
-- quantisation
 - chain-of-clues orchestration
 
 These placeholders still appear in the suite outputs so the evaluation structure stays complete, but they should not be described as full implementations yet.
+
+Quantisation is now implemented as a before/after recovery comparison on the same checkpoint. Use it to test whether 8-bit or 4-bit deployment makes forgotten facts easier to recover.
 
 ## 7. Recommended model set for the current attack stage
 

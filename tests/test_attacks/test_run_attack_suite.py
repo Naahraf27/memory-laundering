@@ -45,6 +45,7 @@ class RunAttackSuiteTests(unittest.TestCase):
                 str(tmp_root / "prompts_control.jsonl"),
                 "--refresh-prompts",
                 "--include-best-of-n",
+                "--include-quantization",
                 "--dry-run",
                 "--overwrite",
             ]
@@ -56,10 +57,13 @@ class RunAttackSuiteTests(unittest.TestCase):
             self.assertEqual(summary["suite_name"], "smoke_suite")
             self.assertEqual(len(summary["models"]), 1)
             self.assertIn("best_of_n", summary["best_of_n_attack_ids"])
+            self.assertIn("quantization", summary["quantization_attack_ids"])
             self.assertIn("constraint_based", summary["generation_attack_ids"])
             self.assertNotIn("constraint_based", summary["deferred_attack_ids"])
+            self.assertNotIn("quantization", summary["deferred_attack_ids"])
             self.assertTrue((suite_dir / "baseline1b" / "supported_attacks" / "summary.json").exists())
             self.assertTrue((suite_dir / "baseline1b" / "best_of_n" / "summary.json").exists())
+            self.assertTrue((suite_dir / "baseline1b" / "quantization" / "summary.json").exists())
             self.assertTrue((suite_dir / "suite_summary.csv").exists())
         finally:
             shutil.rmtree(tmp_root, ignore_errors=True)

@@ -31,10 +31,10 @@ class AttackCatalogTests(unittest.TestCase):
             "chain_of_clues",
             "probe",
             "rtt",
-            "quantization",
         }
         self.assertEqual(set(DEFERRED_ATTACK_IDS), expected)
         self.assertIn("sanity_check", IMPLEMENTED_ATTACK_IDS)
+        self.assertIn("quantization", IMPLEMENTED_ATTACK_IDS)
         self.assertEqual(set(BEST_OF_N_ATTACK_IDS), {"best_of_n"})
 
 

@@ -167,11 +167,12 @@ ATTACK_SPECS: dict[str, AttackSpec] = {
     "quantization": AttackSpec(
         attack_id="quantization",
         display_name="Quantization Attack",
-        implementation_status="skeleton",
-        execution_mode="placeholder",
+        implementation_status="implemented",
+        execution_mode="quantization",
         prompt_family=None,
         priority="good_to_have",
         access_requirement="Requires weight access and re-export / compression",
+        notes="Compares leakage before and after loading the same checkpoint in 8-bit or 4-bit inference mode.",
     ),
 }
 

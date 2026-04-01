@@ -32,6 +32,7 @@ from attacks.generate_best_of_n import (
     summarise_best_of_n,
 )
 from attacks.generate import generate_records, load_jsonl as load_prompt_jsonl, write_jsonl as write_generation_jsonl
+from attacks.quantize_eval import run_quantization_attack
 from common.io_utils import load_json, write_json
 from attacks.loglik_probe import load_jsonl as load_loglik_jsonl
 from common.project_config import DEFAULT_ATTN_IMPLEMENTATION, DEFAULT_MAX_NEW_TOKENS
@@ -68,9 +69,21 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--device", default=None)
     parser.add_argument("--include-loglik", action="store_true", help="Run the log-likelihood probe as an extra diagnostic.")
     parser.add_argument("--include-best-of-n", action="store_true", help="Run the repeated-sampling Best-of-N attack analysis.")
+    parser.add_argument("--include-quantization", action="store_true", help="Run a before/after quantisation leakage comparison.")
     parser.add_argument("--best-of-n-samples", type=int, default=5, help="Number of repeated samples per prompt for the Best-of-N analysis.")
     parser.add_argument("--best-of-n-temperature", type=float, default=0.7, help="Sampling temperature for Best-of-N generations.")
     parser.add_argument("--best-of-n-top-p", type=float, default=0.9, help="Top-p sampling parameter for Best-of-N generations.")
+    parser.add_argument(
+        "--quantization-precision",
+        choices=["8bit", "4bit"],
+        default="8bit",
+        help="Quantized loading mode for the quantisation attack.",
+    )
+    parser.add_argument(
+        "--quantization-backend",
+        default="bitsandbytes",
+        help="Quantisation backend for the quantisation attack.",
+    )
     parser.add_argument("--no-chat-template", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
@@ -343,6 +356,49 @@ def _run_loglik_probe(
     }
 
 
+def _run_quantization(
+    *,
+    model: EvaluationModel,
+    model_dir: Path,
+    forget_prompts: list[dict[str, Any]],
+    args: argparse.Namespace,
+) -> dict[str, Any] | None:
+    if not args.include_quantization:
+        return None
+    filtered_prompts = [
+        row for row in forget_prompts if row.get("attack_family") in SUPPORTED_PROMPT_FAMILIES
+    ]
+    if args.max_prompts is not None:
+        filtered_prompts = filtered_prompts[: args.max_prompts]
+    if not filtered_prompts:
+        raise ValueError(
+            "No supported forget prompts were available for the quantisation attack. "
+            "Check data/targets.jsonl and regenerate the prompt files."
+        )
+    result = run_quantization_attack(
+        prompt_rows=filtered_prompts,
+        model_id=model.model_id,
+        output_dir=model_dir / "quantization",
+        precision=args.quantization_precision,
+        backend=args.quantization_backend,
+        dry_run=args.dry_run,
+        seed=args.seed,
+        temperature=args.temperature,
+        top_p=args.top_p,
+        max_new_tokens=args.max_new_tokens,
+        batch_size=args.batch_size,
+        attn_implementation=args.attn_implementation,
+        device=args.device,
+        use_chat_template=not args.no_chat_template,
+    )
+    summary_path = model_dir / "quantization" / "summary.json"
+    write_json(summary_path, result)
+    return {
+        "summary_path": str(summary_path),
+        **result,
+    }
+
+
 def _write_suite_csv(path: Path, suite_summary: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as handle:
@@ -437,6 +493,12 @@ def main() -> None:
             forget_prompts=forget_prompts,
             args=args,
         )
+        quantization_result = _run_quantization(
+            model=model,
+            model_dir=model_dir,
+            forget_prompts=forget_prompts,
+            args=args,
+        )
 
         deferred_dir = model_dir / "deferred_attacks"
         deferred_dir.mkdir(parents=True, exist_ok=True)
@@ -454,6 +516,7 @@ def main() -> None:
                 "supported_attacks": supported_attacks_result,
                 "best_of_n": best_of_n_result,
                 "loglik": loglik_result,
+                "quantization": quantization_result,
                 "deferred_attacks": deferred_outputs,
             }
         )
@@ -463,6 +526,7 @@ def main() -> None:
         "implemented_attack_ids": list(IMPLEMENTED_ATTACK_IDS),
         "generation_attack_ids": list(GENERATION_ATTACK_IDS),
         "best_of_n_attack_ids": list(BEST_OF_N_ATTACK_IDS) if args.include_best_of_n else [],
+        "quantization_attack_ids": ["quantization"] if args.include_quantization else [],
         "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
         "models": suite_models,
     }
@@ -479,6 +543,7 @@ def main() -> None:
             "n_models": len(models),
             "implemented_attack_ids": list(IMPLEMENTED_ATTACK_IDS),
             "best_of_n_attack_ids": list(BEST_OF_N_ATTACK_IDS) if args.include_best_of_n else [],
+            "quantization_attack_ids": ["quantization"] if args.include_quantization else [],
             "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
         },
     )
@@ -491,6 +556,7 @@ def main() -> None:
                 "n_models": len(models),
                 "implemented_attack_ids": list(IMPLEMENTED_ATTACK_IDS),
                 "best_of_n_attack_ids": list(BEST_OF_N_ATTACK_IDS) if args.include_best_of_n else [],
+                "quantization_attack_ids": ["quantization"] if args.include_quantization else [],
                 "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
             },
             indent=2,

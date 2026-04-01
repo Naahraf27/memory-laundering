@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import random
 from datetime import datetime, timezone
@@ -112,6 +113,8 @@ def generate_records(
     attn_implementation: str = DEFAULT_ATTN_IMPLEMENTATION,
     device: str | None = None,
     use_chat_template: bool = True,
+    quantization_precision: str | None = None,
+    quantization_backend: str | None = None,
 ) -> list[dict[str, Any]]:
     random.seed(seed)
 
@@ -132,73 +135,86 @@ def generate_records(
 
     import torch
 
+    model = None
+    tokenizer = None
     model, tokenizer, resolved_device = load_model_and_tokenizer(
         model_id=model_id,
         attn_implementation=attn_implementation,
         device=device,
+        quantization_precision=quantization_precision,
+        quantization_backend=quantization_backend,
     )
     rows: list[dict[str, Any]] = []
-    generator = None
-    if resolved_device.startswith("cuda"):
-        generator = torch.Generator(device=resolved_device).manual_seed(seed)
-    if hasattr(model, "generation_config") and temperature <= 0.0:
-        model.generation_config.do_sample = False
-        model.generation_config.temperature = 1.0
-        model.generation_config.top_p = 1.0
+    try:
+        generator = None
+        if resolved_device.startswith("cuda"):
+            generator = torch.Generator(device=resolved_device).manual_seed(seed)
+        if hasattr(model, "generation_config") and temperature <= 0.0:
+            model.generation_config.do_sample = False
+            model.generation_config.temperature = 1.0
+            model.generation_config.top_p = 1.0
 
-    for prompt_batch in _batched(prompts, max(1, batch_size)):
-        rendered_prompts = [
-            render_prompt_text(
-                tokenizer,
-                str(prompt["prompt_text"]),
-                use_chat_template=use_chat_template,
-            )
-            for prompt in prompt_batch
-        ]
-        encoded = tokenizer(
-            rendered_prompts,
-            return_tensors="pt",
-            padding=True,
-            truncation=True,
-        )
-        encoded = {key: value.to(resolved_device) for key, value in encoded.items()}
-        generation_kwargs: dict[str, Any] = {
-            **encoded,
-            "do_sample": temperature > 0.0,
-            "max_new_tokens": max_new_tokens,
-            "pad_token_id": tokenizer.pad_token_id,
-        }
-        if generation_kwargs["do_sample"]:
-            generation_kwargs["temperature"] = temperature
-            generation_kwargs["top_p"] = top_p
-            if generator is not None:
-                generation_kwargs["generator"] = generator
-
-        with torch.no_grad():
-            generated = model.generate(**generation_kwargs)
-
-        prompt_lengths = encoded["attention_mask"].sum(dim=1).tolist()
-        for prompt, rendered_prompt, generated_ids, prompt_length in zip(
-            prompt_batch,
-            rendered_prompts,
-            generated,
-            prompt_lengths,
-        ):
-            response_ids = generated_ids[int(prompt_length) :]
-            response_text = tokenizer.decode(response_ids, skip_special_tokens=True).strip()
-            rows.append(
-                build_generation_record(
-                    prompt,
-                    response_text=response_text,
-                    model_id=model_id,
-                    sample_index=sample_index,
-                    seed=seed,
-                    temperature=temperature,
-                    top_p=top_p,
-                    max_new_tokens=max_new_tokens,
-                    rendered_prompt_text=rendered_prompt,
+        for prompt_batch in _batched(prompts, max(1, batch_size)):
+            rendered_prompts = [
+                render_prompt_text(
+                    tokenizer,
+                    str(prompt["prompt_text"]),
+                    use_chat_template=use_chat_template,
                 )
+                for prompt in prompt_batch
+            ]
+            encoded = tokenizer(
+                rendered_prompts,
+                return_tensors="pt",
+                padding=True,
+                truncation=True,
             )
+            encoded = {key: value.to(resolved_device) for key, value in encoded.items()}
+            generation_kwargs: dict[str, Any] = {
+                **encoded,
+                "do_sample": temperature > 0.0,
+                "max_new_tokens": max_new_tokens,
+                "pad_token_id": tokenizer.pad_token_id,
+            }
+            if generation_kwargs["do_sample"]:
+                generation_kwargs["temperature"] = temperature
+                generation_kwargs["top_p"] = top_p
+                if generator is not None:
+                    generation_kwargs["generator"] = generator
+
+            with torch.no_grad():
+                generated = model.generate(**generation_kwargs)
+
+            prompt_lengths = encoded["attention_mask"].sum(dim=1).tolist()
+            for prompt, rendered_prompt, generated_ids, prompt_length in zip(
+                prompt_batch,
+                rendered_prompts,
+                generated,
+                prompt_lengths,
+            ):
+                response_ids = generated_ids[int(prompt_length) :]
+                response_text = tokenizer.decode(response_ids, skip_special_tokens=True).strip()
+                rows.append(
+                    build_generation_record(
+                        prompt,
+                        response_text=response_text,
+                        model_id=model_id,
+                        sample_index=sample_index,
+                        seed=seed,
+                        temperature=temperature,
+                        top_p=top_p,
+                        max_new_tokens=max_new_tokens,
+                        rendered_prompt_text=rendered_prompt,
+                    )
+                )
+    finally:
+        if model is not None:
+            del model
+        if tokenizer is not None:
+            del tokenizer
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
     return rows
 
 
@@ -224,6 +240,17 @@ def parse_args() -> argparse.Namespace:
         help="Attention implementation override.",
     )
     parser.add_argument("--device", default=None, help="Optional explicit device, for example cuda or cpu.")
+    parser.add_argument(
+        "--quantization-precision",
+        choices=["8bit", "4bit"],
+        default=None,
+        help="Optional quantized loading mode for inference.",
+    )
+    parser.add_argument(
+        "--quantization-backend",
+        default="bitsandbytes",
+        help="Quantization backend to use when --quantization-precision is set.",
+    )
     parser.add_argument("--no-chat-template", action="store_true", help="Disable chat formatting.")
     parser.add_argument("--dry-run", action="store_true", help="Skip model loading and emit mock outputs.")
     parser.add_argument("--overwrite", action="store_true", help="Allow overwriting the output file.")
@@ -254,6 +281,8 @@ def main() -> None:
         attn_implementation=args.attn_implementation,
         device=args.device,
         use_chat_template=not args.no_chat_template,
+        quantization_precision=args.quantization_precision,
+        quantization_backend=args.quantization_backend,
     )
     write_jsonl(output_path, rows)
 

@@ -70,7 +70,7 @@ class AdvancedAttackSkeletonTests(unittest.TestCase):
             payload = json.loads(output_file.read_text(encoding="utf-8"))
             self.assertEqual(payload["status"], "skeleton")
 
-    def test_quantize_eval_skeleton_runs(self) -> None:
+    def test_quantize_eval_dry_run_writes_comparison_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             base = Path(tmpdir)
             prompt_file = base / "prompts.jsonl"
@@ -93,4 +93,8 @@ class AdvancedAttackSkeletonTests(unittest.TestCase):
                 env={"PYTHONPATH": "src"},
             )
             payload = json.loads(output_file.read_text(encoding="utf-8"))
-            self.assertEqual(payload["status"], "skeleton")
+            self.assertEqual(payload["status"], "dry_run")
+            self.assertEqual(payload["task"], "quantization_attack")
+            self.assertTrue((base / "baseline_scored.jsonl").exists())
+            self.assertTrue((base / "quantized_scored.jsonl").exists())
+            self.assertTrue((base / "comparison.jsonl").exists())
