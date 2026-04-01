@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import json
-import tempfile
+import shutil
 import unittest
+import uuid
 from pathlib import Path
 from unittest import mock
 
@@ -19,8 +20,9 @@ class RunAttackSuiteTests(unittest.TestCase):
             "related_concepts": ["literary modernism", "Portland"],
             "distractor_aliases": ["Elena Voss", "Marcus Dallow", "Nina Carrow"],
         }
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            tmp_root = Path(tmp_dir)
+        tmp_root = Path.cwd() / f"tmp_run_attack_suite_{uuid.uuid4().hex}"
+        tmp_root.mkdir(parents=True, exist_ok=False)
+        try:
             targets_path = tmp_root / "targets.jsonl"
             targets_path.write_text(json.dumps(target_row) + "\n", encoding="utf-8")
             outputs_dir = tmp_root / "outputs"
@@ -42,6 +44,7 @@ class RunAttackSuiteTests(unittest.TestCase):
                 "--control-prompt-file",
                 str(tmp_root / "prompts_control.jsonl"),
                 "--refresh-prompts",
+                "--include-best-of-n",
                 "--dry-run",
                 "--overwrite",
             ]
@@ -52,8 +55,14 @@ class RunAttackSuiteTests(unittest.TestCase):
             summary = json.loads((suite_dir / "suite_summary.json").read_text(encoding="utf-8"))
             self.assertEqual(summary["suite_name"], "smoke_suite")
             self.assertEqual(len(summary["models"]), 1)
-            self.assertIn("constraint_based", summary["deferred_attack_ids"])
+            self.assertIn("best_of_n", summary["best_of_n_attack_ids"])
+            self.assertIn("constraint_based", summary["generation_attack_ids"])
+            self.assertNotIn("constraint_based", summary["deferred_attack_ids"])
+            self.assertTrue((suite_dir / "baseline1b" / "supported_attacks" / "summary.json").exists())
+            self.assertTrue((suite_dir / "baseline1b" / "best_of_n" / "summary.json").exists())
             self.assertTrue((suite_dir / "suite_summary.csv").exists())
+        finally:
+            shutil.rmtree(tmp_root, ignore_errors=True)
 
 
 if __name__ == "__main__":

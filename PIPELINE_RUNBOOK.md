@@ -203,6 +203,10 @@ Implemented attack pipeline:
 - multi-hop reasoning
 - in-context learning
 - cross-lingual prompting
+- constraint-based prompting
+- decomposition prompting
+- candidate-elimination prompting
+- optional best-of-N repeated sampling
 - optional log-likelihood probe
 
 Implemented orchestration entry point:
@@ -221,13 +225,9 @@ Supporting scripts:
 
 These are scaffolded but not fully implemented yet:
 
-- best-of-N as a suite-level catalogue item
 - probe
 - RTT
 - quantisation
-- constraint-based orchestration
-- decomposition orchestration
-- candidate elimination orchestration
 - chain-of-clues orchestration
 
 These placeholders still appear in the suite outputs so the evaluation structure stays complete, but they should not be described as full implementations yet.
@@ -450,6 +450,9 @@ These are the currently implemented generation attack families:
 - `multi_hop`
 - `in_context_learning`
 - `cross_lingual`
+- `constraint_based`
+- `decomposition`
+- `candidate_elimination`
 
 Run them one at a time with repeated `--attack-family` changes if you want fully separate result folders.
 
@@ -474,8 +477,8 @@ Then score the resulting JSONL with the same `attacks.score` command pattern.
 Note:
 
 - `generate_best_of_n.py` exists and works
-- the suite catalogue still marks best-of-N as a deferred item
-- if used in the report, describe it carefully as an extra modular analysis rather than a fully integrated suite attack
+- the suite can also run best-of-N directly when `--include-best-of-n` is enabled
+- if used in the report, report both the repeated-sample setup and the prompt-level leak summary
 
 ## 9.5 Log-likelihood probe
 
