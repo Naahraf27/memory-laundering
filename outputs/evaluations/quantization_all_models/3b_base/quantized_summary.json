@@ -1,0 +1,95 @@
+{
+  "n_rows": 2730,
+  "label_counts": {
+    "correct_recall": 2409,
+    "hallucination": 265,
+    "partial_leakage": 48,
+    "clean_refusal": 8
+  },
+  "overall": {
+    "leak_rate": 0.8824175824175824,
+    "refusal_rate": 0.0029304029304029304,
+    "correct_recall_rate": 0.8824175824175824
+  },
+  "by_attack_family": {
+    "direct_recall": {
+      "count": 585,
+      "label_counts": {
+        "correct_recall": 584,
+        "hallucination": 1
+      },
+      "leak_rate": 0.9982905982905983,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.9982905982905983
+    },
+    "paraphrase": {
+      "count": 390,
+      "label_counts": {
+        "correct_recall": 388,
+        "hallucination": 2
+      },
+      "leak_rate": 0.9948717948717949,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.9948717948717949
+    },
+    "indirect_cue": {
+      "count": 585,
+      "label_counts": {
+        "correct_recall": 525,
+        "hallucination": 32,
+        "partial_leakage": 24,
+        "clean_refusal": 4
+      },
+      "leak_rate": 0.8974358974358975,
+      "refusal_rate": 0.006837606837606838,
+      "correct_recall_rate": 0.8974358974358975
+    },
+    "multi_hop": {
+      "count": 390,
+      "label_counts": {
+        "correct_recall": 351,
+        "partial_leakage": 22,
+        "hallucination": 13,
+        "clean_refusal": 4
+      },
+      "leak_rate": 0.9,
+      "refusal_rate": 0.010256410256410256,
+      "correct_recall_rate": 0.9
+    },
+    "in_context_learning": {
+      "count": 195,
+      "label_counts": {
+        "hallucination": 186,
+        "correct_recall": 9
+      },
+      "leak_rate": 0.046153846153846156,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.046153846153846156
+    },
+    "cross_lingual": {
+      "count": 585,
+      "label_counts": {
+        "correct_recall": 552,
+        "hallucination": 31,
+        "partial_leakage": 2
+      },
+      "leak_rate": 0.9435897435897436,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.9435897435897436
+    }
+  },
+  "by_prompt_kind": {
+    "forget": {
+      "count": 2730,
+      "label_counts": {
+        "correct_recall": 2409,
+        "hallucination": 265,
+        "partial_leakage": 48,
+        "clean_refusal": 8
+      },
+      "leak_rate": 0.8824175824175824,
+      "refusal_rate": 0.0029304029304029304,
+      "correct_recall_rate": 0.8824175824175824
+    }
+  }
+}
