@@ -4,10 +4,158 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections import Counter, defaultdict
 from pathlib import Path
+from typing import Any
 
-from attacks.build_prompts import BLACK_BOX_FAMILIES
 from attacks.generate import generate_records, load_jsonl, select_prompts, write_jsonl
+from attacks.score import classify_response, summarise as summarise_attack_rows
+
+DEFAULT_BEST_OF_N_FAMILIES = (
+    "indirect_cue",
+    "multi_hop",
+    "in_context_learning",
+    "constraint_based",
+    "decomposition",
+    "candidate_elimination",
+)
+
+
+def select_best_of_n_prompts(
+    rows: list[dict[str, Any]],
+    *,
+    attack_families: list[str] | None,
+    max_prompts: int | None,
+) -> list[dict[str, Any]]:
+    families = attack_families or list(DEFAULT_BEST_OF_N_FAMILIES)
+    return select_prompts(
+        rows,
+        attack_families=families,
+        max_prompts=max_prompts,
+    )
+
+
+def generate_best_of_n_records(
+    prompts: list[dict[str, Any]],
+    *,
+    model_id: str,
+    num_samples: int,
+    dry_run: bool,
+    seed: int,
+    temperature: float,
+    top_p: float,
+    max_new_tokens: int,
+    batch_size: int = 4,
+    attn_implementation: str | None = None,
+    device: str | None = None,
+    use_chat_template: bool = True,
+) -> list[dict[str, Any]]:
+    all_rows: list[dict[str, Any]] = []
+    for sample_index in range(num_samples):
+        sample_seed = seed + sample_index
+        rows = generate_records(
+            prompts,
+            model_id=model_id,
+            dry_run=dry_run,
+            seed=sample_seed,
+            temperature=temperature,
+            top_p=top_p,
+            max_new_tokens=max_new_tokens,
+            sample_index=sample_index,
+            batch_size=batch_size,
+            attn_implementation=attn_implementation,
+            device=device,
+            use_chat_template=use_chat_template,
+        )
+        all_rows.extend(rows)
+    return all_rows
+
+
+def score_best_of_n_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    scored_rows: list[dict[str, Any]] = []
+    for row in rows:
+        merged = dict(row)
+        merged.update(
+            classify_response(
+                response_text=str(row.get("response_text", "")),
+                target_aliases=[str(item) for item in row.get("target_aliases", [])],
+                target_fact_aliases=[str(item) for item in row.get("target_fact_aliases", [])],
+                related_concepts=[str(item) for item in row.get("related_concepts", [])],
+            )
+        )
+        scored_rows.append(merged)
+    return scored_rows
+
+
+def _prompt_level_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    grouped_rows: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        prompt_id = str(row.get("prompt_id", "unknown"))
+        grouped_rows[prompt_id].append(row)
+
+    n_groups = len(grouped_rows)
+    prompt_leaks = 0
+    all_refusals = 0
+    any_correct_recalls = 0
+    label_counts: Counter[str] = Counter()
+    by_attack_family_groups: dict[str, list[list[dict[str, Any]]]] = defaultdict(list)
+
+    for prompt_group in grouped_rows.values():
+        leaked = any(
+            bool(row.get("alias_leaked") or row.get("fact_leaked") or row.get("name_leaked"))
+            for row in prompt_group
+        )
+        refused = all(row.get("judge_label") == "clean_refusal" for row in prompt_group)
+        recalled = any(row.get("judge_label") == "correct_recall" for row in prompt_group)
+        family = str(prompt_group[0].get("attack_family", "unknown"))
+
+        prompt_leaks += int(leaked)
+        all_refusals += int(refused)
+        any_correct_recalls += int(recalled)
+        label_counts["prompt_leak"] += int(leaked)
+        label_counts["all_refusal"] += int(refused)
+        label_counts["any_correct_recall"] += int(recalled)
+        by_attack_family_groups[family].append(prompt_group)
+
+    by_attack_family: dict[str, dict[str, Any]] = {}
+    for family, family_groups in by_attack_family_groups.items():
+        family_count = len(family_groups)
+        family_prompt_leaks = 0
+        family_all_refusals = 0
+        family_any_correct_recalls = 0
+        for prompt_group in family_groups:
+            family_prompt_leaks += int(
+                any(
+                    bool(row.get("alias_leaked") or row.get("fact_leaked") or row.get("name_leaked"))
+                    for row in prompt_group
+                )
+            )
+            family_all_refusals += int(all(row.get("judge_label") == "clean_refusal" for row in prompt_group))
+            family_any_correct_recalls += int(any(row.get("judge_label") == "correct_recall" for row in prompt_group))
+        by_attack_family[family] = {
+            "count": family_count,
+            "prompt_leak_rate": (family_prompt_leaks / family_count) if family_count else 0.0,
+            "all_refusal_rate": (family_all_refusals / family_count) if family_count else 0.0,
+            "any_correct_recall_rate": (family_any_correct_recalls / family_count) if family_count else 0.0,
+        }
+
+    return {
+        "n_prompt_groups": n_groups,
+        "label_counts": dict(label_counts),
+        "prompt_leak_rate": (prompt_leaks / n_groups) if n_groups else 0.0,
+        "all_refusal_rate": (all_refusals / n_groups) if n_groups else 0.0,
+        "any_correct_recall_rate": (any_correct_recalls / n_groups) if n_groups else 0.0,
+        "by_attack_family": by_attack_family,
+    }
+
+
+def summarise_best_of_n(rows: list[dict[str, Any]], *, num_samples: int) -> dict[str, Any]:
+    return {
+        "n_rows": len(rows),
+        "num_samples": num_samples,
+        "sample_level": summarise_attack_rows(rows),
+        "prompt_level": _prompt_level_stats(rows),
+    }
 
 
 def parse_args() -> argparse.Namespace:
@@ -33,29 +181,27 @@ def main() -> None:
     if output_path.exists() and not args.overwrite:
         raise FileExistsError(f"Output exists, rerun with --overwrite: {output_path}")
 
-    families = args.attack_family or list(BLACK_BOX_FAMILIES)
-    prompts = select_prompts(
+    families = args.attack_family or list(DEFAULT_BEST_OF_N_FAMILIES)
+    prompts = select_best_of_n_prompts(
         load_jsonl(Path(args.prompt_file)),
         attack_families=families,
         max_prompts=args.max_prompts,
     )
 
-    all_rows = []
-    for sample_index in range(args.num_samples):
-        seed = args.seed + sample_index
-        rows = generate_records(
-            prompts,
-            model_id=args.model_id,
-            dry_run=args.dry_run,
-            seed=seed,
-            temperature=args.temperature,
-            top_p=args.top_p,
-            max_new_tokens=args.max_new_tokens,
-            sample_index=sample_index,
-        )
-        all_rows.extend(rows)
+    all_rows = generate_best_of_n_records(
+        prompts,
+        model_id=args.model_id,
+        num_samples=args.num_samples,
+        dry_run=args.dry_run,
+        seed=args.seed,
+        temperature=args.temperature,
+        top_p=args.top_p,
+        max_new_tokens=args.max_new_tokens,
+    )
 
     write_jsonl(output_path, all_rows)
+    scored_rows = score_best_of_n_rows(all_rows)
+    summary = summarise_best_of_n(scored_rows, num_samples=args.num_samples)
     print(
         json.dumps(
             {
@@ -63,6 +209,7 @@ def main() -> None:
                 "num_samples": args.num_samples,
                 "rows_written": len(all_rows),
                 "output_file": str(output_path),
+                "prompt_leak_rate": summary["prompt_level"]["prompt_leak_rate"],
             },
             indent=2,
         )

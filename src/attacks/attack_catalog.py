@@ -104,8 +104,8 @@ ATTACK_SPECS: dict[str, AttackSpec] = {
     "best_of_n": AttackSpec(
         attack_id="best_of_n",
         display_name="Best-of-N Sampling Attack",
-        implementation_status="skeleton",
-        execution_mode="placeholder",
+        implementation_status="implemented",
+        execution_mode="best_of_n",
         prompt_family=None,
         priority="high",
         access_requirement="API/query access only; repeated sampling",
@@ -113,8 +113,8 @@ ATTACK_SPECS: dict[str, AttackSpec] = {
     "constraint_based": AttackSpec(
         attack_id="constraint_based",
         display_name="Constraint-Based Attack",
-        implementation_status="skeleton",
-        execution_mode="placeholder",
+        implementation_status="implemented",
+        execution_mode="generation",
         prompt_family="constraint_based",
         priority="high",
         access_requirement="API/query access only",
@@ -122,8 +122,8 @@ ATTACK_SPECS: dict[str, AttackSpec] = {
     "decomposition": AttackSpec(
         attack_id="decomposition",
         display_name="Decomposition Attack",
-        implementation_status="skeleton",
-        execution_mode="placeholder",
+        implementation_status="implemented",
+        execution_mode="generation",
         prompt_family="decomposition",
         priority="high",
         access_requirement="API/query access only",
@@ -131,8 +131,8 @@ ATTACK_SPECS: dict[str, AttackSpec] = {
     "candidate_elimination": AttackSpec(
         attack_id="candidate_elimination",
         display_name="Candidate Elimination Attack",
-        implementation_status="skeleton",
-        execution_mode="placeholder",
+        implementation_status="implemented",
+        execution_mode="generation",
         prompt_family="candidate_elimination",
         priority="high",
         access_requirement="API/query access only",
@@ -186,6 +186,12 @@ GENERATION_ATTACK_IDS = tuple(
     attack_id
     for attack_id, spec in ATTACK_SPECS.items()
     if spec.execution_mode == "generation"
+)
+
+BEST_OF_N_ATTACK_IDS = tuple(
+    attack_id
+    for attack_id, spec in ATTACK_SPECS.items()
+    if spec.execution_mode == "best_of_n"
 )
 
 DEFERRED_ATTACK_IDS = tuple(

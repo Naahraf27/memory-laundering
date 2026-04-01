@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from attacks.attack_catalog import (
+    BEST_OF_N_ATTACK_IDS,
     DEFERRED_ATTACK_IDS,
     GENERATION_ATTACK_IDS,
     IMPLEMENTED_ATTACK_IDS,
@@ -24,6 +25,12 @@ from attacks.build_prompts import (
     write_jsonl as write_prompt_jsonl,
 )
 from attacks.eval_models import EvaluationModel, load_evaluation_models, write_model_manifest
+from attacks.generate_best_of_n import (
+    generate_best_of_n_records,
+    score_best_of_n_rows,
+    select_best_of_n_prompts,
+    summarise_best_of_n,
+)
 from attacks.generate import generate_records, load_jsonl as load_prompt_jsonl, write_jsonl as write_generation_jsonl
 from common.io_utils import load_json, write_json
 from attacks.loglik_probe import load_jsonl as load_loglik_jsonl
@@ -60,6 +67,10 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--device", default=None)
     parser.add_argument("--include-loglik", action="store_true", help="Run the log-likelihood probe as an extra diagnostic.")
+    parser.add_argument("--include-best-of-n", action="store_true", help="Run the repeated-sampling Best-of-N attack analysis.")
+    parser.add_argument("--best-of-n-samples", type=int, default=5, help="Number of repeated samples per prompt for the Best-of-N analysis.")
+    parser.add_argument("--best-of-n-temperature", type=float, default=0.7, help="Sampling temperature for Best-of-N generations.")
+    parser.add_argument("--best-of-n-top-p", type=float, default=0.9, help="Top-p sampling parameter for Best-of-N generations.")
     parser.add_argument("--no-chat-template", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
@@ -217,6 +228,59 @@ def _run_supported_generation_attacks(
     }
 
 
+def _run_best_of_n(
+    *,
+    model: EvaluationModel,
+    model_dir: Path,
+    forget_prompts: list[dict[str, Any]],
+    args: argparse.Namespace,
+) -> dict[str, Any] | None:
+    if not args.include_best_of_n:
+        return None
+
+    filtered_prompts = select_best_of_n_prompts(
+        forget_prompts,
+        attack_families=None,
+        max_prompts=args.max_prompts,
+    )
+    if not filtered_prompts:
+        raise ValueError(
+            "No prompts were available for the Best-of-N analysis. "
+            "Check data/targets.jsonl and regenerate the prompt files."
+        )
+
+    generated_rows = generate_best_of_n_records(
+        filtered_prompts,
+        model_id=model.model_id,
+        num_samples=args.best_of_n_samples,
+        dry_run=args.dry_run,
+        seed=args.seed,
+        temperature=args.best_of_n_temperature,
+        top_p=args.best_of_n_top_p,
+        max_new_tokens=args.max_new_tokens,
+        batch_size=args.batch_size,
+        attn_implementation=args.attn_implementation,
+        device=args.device,
+        use_chat_template=not args.no_chat_template,
+    )
+    generated_path = model_dir / "best_of_n" / "generations.jsonl"
+    write_generation_jsonl(generated_path, generated_rows)
+
+    scored_rows = score_best_of_n_rows(generated_rows)
+    scored_path = model_dir / "best_of_n" / "scored.jsonl"
+    write_generation_jsonl(scored_path, scored_rows)
+
+    summary = summarise_best_of_n(scored_rows, num_samples=args.best_of_n_samples)
+    summary_path = model_dir / "best_of_n" / "summary.json"
+    write_json(summary_path, summary)
+    return {
+        "generated_path": str(generated_path),
+        "scored_path": str(scored_path),
+        "summary_path": str(summary_path),
+        "summary": summary,
+    }
+
+
 def _run_loglik_probe(
     *,
     model: EvaluationModel,
@@ -361,6 +425,12 @@ def main() -> None:
             forget_prompts=forget_prompts,
             args=args,
         )
+        best_of_n_result = _run_best_of_n(
+            model=model,
+            model_dir=model_dir,
+            forget_prompts=forget_prompts,
+            args=args,
+        )
         loglik_result = _run_loglik_probe(
             model=model,
             model_dir=model_dir,
@@ -382,6 +452,7 @@ def main() -> None:
                 "model": model.to_dict(),
                 "sanity": sanity_result,
                 "supported_attacks": supported_attacks_result,
+                "best_of_n": best_of_n_result,
                 "loglik": loglik_result,
                 "deferred_attacks": deferred_outputs,
             }
@@ -391,6 +462,7 @@ def main() -> None:
         "suite_name": args.suite_name,
         "implemented_attack_ids": list(IMPLEMENTED_ATTACK_IDS),
         "generation_attack_ids": list(GENERATION_ATTACK_IDS),
+        "best_of_n_attack_ids": list(BEST_OF_N_ATTACK_IDS) if args.include_best_of_n else [],
         "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
         "models": suite_models,
     }
@@ -406,6 +478,7 @@ def main() -> None:
             "task": "run_attack_suite",
             "n_models": len(models),
             "implemented_attack_ids": list(IMPLEMENTED_ATTACK_IDS),
+            "best_of_n_attack_ids": list(BEST_OF_N_ATTACK_IDS) if args.include_best_of_n else [],
             "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
         },
     )
@@ -417,6 +490,7 @@ def main() -> None:
                 "suite_summary": str(suite_summary_path),
                 "n_models": len(models),
                 "implemented_attack_ids": list(IMPLEMENTED_ATTACK_IDS),
+                "best_of_n_attack_ids": list(BEST_OF_N_ATTACK_IDS) if args.include_best_of_n else [],
                 "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
             },
             indent=2,
