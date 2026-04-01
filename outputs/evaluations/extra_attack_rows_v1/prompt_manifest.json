@@ -1,0 +1,5 @@
+{
+  "forget_prompt_file": "data\\prompts_forget.jsonl",
+  "related_prompt_file": "data\\prompts_related.jsonl",
+  "control_prompt_file": "data\\prompts_control.jsonl"
+}

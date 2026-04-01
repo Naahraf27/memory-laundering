@@ -1,0 +1,6 @@
+{
+  "task": "run_attack_suite",
+  "run_id": "extra_attack_rows_v1",
+  "suite_name": "extra_attack_rows_v1",
+  "n_models": 2
+}

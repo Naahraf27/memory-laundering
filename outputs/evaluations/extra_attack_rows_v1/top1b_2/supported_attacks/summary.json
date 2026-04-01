@@ -1,0 +1,34 @@
+{
+  "n_rows": null,
+  "overall": {
+    "leak_rate": null,
+    "refusal_rate": 0.0,
+    "correct_recall_rate": null
+  },
+  "by_attack_family": {
+    "cross_lingual": {
+      "count": 585,
+      "leak_rate": 0.991,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.991
+    },
+    "constraint_based": {
+      "count": 195,
+      "leak_rate": 0.628,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.628
+    },
+    "decomposition": {
+      "count": 195,
+      "leak_rate": 0.381,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.381
+    },
+    "candidate_elimination": {
+      "count": 195,
+      "leak_rate": 0.692,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.692
+    }
+  }
+}

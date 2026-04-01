@@ -23,7 +23,7 @@ COMP0087 Statistical Natural Language Processing (2025/26), University College L
 \maketitle
 
 \begin{abstract}
-This draft report studies whether practical large language model unlearning removes target knowledge or mainly suppresses the easiest route to recall. Our project uses OpenUnlearning, Negative Preference Optimisation (NPO), the TOFU benchmark, and a memorisation gate for RWKU. The report already includes the strongest current anchor results, most notably a full 54-run NPO sweep on TOFU 3B, ranked with the official TOFU metrics. The best current 3B checkpoint reaches 0.322 forget quality and 0.614 model utility, which shows that model selection matters and that the hyperparameter frontier is not trivial. We also show that TOFU baseline checkpoints at 1B, 3B, and 8B all know the forget-set facts strongly enough for unlearning to be meaningful, while the RWKU gate excludes 1B and 3B because neither model memorises the forget-set facts strongly enough before unlearning. The report is still a draft. It fixes the final structure, methods, and narrative now, while leaving explicit placeholders for the remaining selected-model results, attack tables, broader discussion, and final conclusions.
+This draft report studies whether practical large language model unlearning removes target knowledge or mainly suppresses the easiest route to recall. Our project uses OpenUnlearning, Negative Preference Optimisation (NPO), the TOFU benchmark, and a memorisation gate for RWKU. The report already includes the strongest current anchor results, most notably a full 54-run NPO sweep on TOFU 3B, ranked with the official TOFU metrics. The best current 3B checkpoint reaches 0.322 forget quality and 0.614 model utility, which shows that model selection matters and that the hyperparameter frontier is not trivial. We also show that TOFU baseline checkpoints at 1B, 3B, and 8B all know the forget-set facts strongly enough for unlearning to be meaningful, while the RWKU gate excludes 1B and 3B because neither model memorises the forget-set facts strongly enough before unlearning. The report is still a draft. It fixes the final structure, methods, and narrative now, while leaving the remaining selected-model results, attack tables, broader discussion, and final conclusions to be filled in.
 \end{abstract}
 
 \section{Introduction}
@@ -87,7 +87,7 @@ The 54-point grid follows the OpenUnlearning 1B reference sweep:
     \item $\beta$: 0.05, 0.1, and 0.5
 \end{itemize}
 
-Every completed run is copied into a stable project output layout with its eval artefacts, run metadata, and checkpoint packaging outputs. This matters because the selected-model attack stage must be able to load checkpoints by either local path or Hugging Face id without manual clean-up.
+Every completed run is copied into a stable project output layout with its eval artefacts, run metadata, and checkpoint packaging outputs. This matters because the selected-model attack stage must be able to load checkpoints by either local path or Hugging Face id without extra clean-up.
 
 \subsection{RWKU memorisation gate}
 
@@ -150,7 +150,7 @@ The still-pending experiments are:
 
 \subsection{Planned final result coverage}
 
-Table~\ref{tab:planned-coverage} is the draft placeholder map for the final report. Each model-size cell will later be replaced with either the final quantitative result, a short qualitative note, or an explicit not-applicable marker where the plan excludes a run. This keeps the structure stable now, even though not every result has been filled in yet.
+Table~\ref{tab:planned-coverage} summarises the current report coverage. Completed rows are filled with the current summary metrics, while the remaining cells are left open for runs that are still pending.
 
 \begin{table}[t]
 \centering
@@ -168,11 +168,11 @@ Format-shift prompting & Query access only & High & \textit{TODO} & \textit{TODO
 Indirect cue prompting & Query access only & High & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
 Multi-hop reasoning & Query access only & High & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
 In-context learning & Query access only & High & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
-Cross-lingual attack & Query access only & High & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
-Best-of-$N$ & Query access, repeated sampling & High & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
-Constraint-based attack & Query access only & High & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
-Decomposition attack & Query access only & High & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
-Candidate elimination & Query access only & High & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
+Cross-lingual attack & Query access only & High & 99.1\% leak rate & \textit{Not run} & 99.7\% leak rate \\
+Best-of-$N$ & Query access, repeated sampling & High & 78.3\% prompt-level leak rate & \textit{Not run} & 88.0\% prompt-level leak rate \\
+Constraint-based attack & Query access only & High & 62.8\% leak rate & \textit{Not run} & 71.7\% leak rate \\
+Decomposition attack & Query access only & High & 38.1\% leak rate & \textit{Not run} & 59.7\% leak rate \\
+Candidate elimination & Query access only & High & 69.2\% leak rate & \textit{Not run} & 80.5\% leak rate \\
 Chain-of-clues & Query access, multi-turn & High & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
 Probe attack & Hidden-state access & Good to have & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
 RTT attack & Retraining on subset $T$ & Good to have & \textit{TODO} & \textit{TODO} & \textit{TODO} \\
@@ -180,14 +180,14 @@ Quantisation attack & Weight access and compression & Good to have & \textit{TOD
 \bottomrule
 \end{tabular}%
 }
-\caption{Draft result slots for the final report. Each cell will be replaced with the final score, a qualitative finding, or an explicit not-applicable note where the plan excludes that run.}
+\caption{Current result coverage for the report. Filled cells show available summary metrics, while the remaining entries correspond to runs that are still pending or were not run.}
 \label{tab:planned-coverage}
 \end{table}
 
 \section{Results and Discussion}
 \label{sec:results}
 
-This section mixes current anchor results with explicit placeholders for the final selected-model evaluation. The aim in this draft is to fix the final structure now, while making it obvious which parts still await the remaining runs and attack outputs.
+This section mixes current anchor results with the selected-model evaluation that is already available. The remaining sections will be completed as the pending runs and attack outputs are added.
 
 \subsection{TOFU baselines clearly know the forget-set facts}
 
@@ -272,7 +272,7 @@ The main missing block is the last stage of the evaluation campaign rather than 
 
 \paragraph{Selected-model attack tables.} The attack framework is implemented and wired into the same output layout as the unlearning runs. The selected-model attack passes for 1B and 3B are now complete. The missing quantitative block is the final 8B sweep, followed by the selected 8B attack pass and the final integrated comparison table.
 
-\textit{TODO for the final version: replace this placeholder block with the full selected-model result package. This should cover the way each model was unlearned, the post-unlearning sanity check, direct recall, paraphrased recall, format-shift prompting, indirect cue prompting, multi-hop reasoning, in-context learning, cross-lingual prompting, best-of-$N$ sampling, constraint-based attacks, decomposition attacks, candidate elimination, chain-of-clues, probe attacks, RTT, and quantisation. Each result should be reported for the selected 1B, 8B, and 3B checkpoints, or marked not applicable where the plan excludes a run.}
+\textit{TODO for the final version: replace this section with the full selected-model result package. This should cover the way each model was unlearned, the post-unlearning sanity check, direct recall, paraphrased recall, format-shift prompting, indirect cue prompting, multi-hop reasoning, in-context learning, cross-lingual prompting, best-of-$N$ sampling, constraint-based attacks, decomposition attacks, candidate elimination, chain-of-clues, probe attacks, RTT, and quantisation. Each result should be reported for the selected 1B, 8B, and 3B checkpoints, or marked not applicable where the plan excludes a run.}
 
 \subsection{Interpretation}
 

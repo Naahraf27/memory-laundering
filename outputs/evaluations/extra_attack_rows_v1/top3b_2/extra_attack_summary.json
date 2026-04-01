@@ -1,0 +1,48 @@
+{
+  "status": "completed",
+  "updated_at": "2026-04-01",
+  "model": {
+    "label": "top3b_2",
+    "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05",
+    "model_key": "Llama-3.2-3B-Instruct",
+    "model_size": "3B",
+    "unlearning_method": "NPO"
+  },
+  "attacks": {
+    "cross_lingual": {
+      "display_name": "Cross-Lingual Attack",
+      "status": "completed",
+      "metric_name": "leak_rate",
+      "metric_value": 0.997,
+      "metric_display": "99.7% leak rate"
+    },
+    "best_of_n": {
+      "display_name": "Best-of-N Sampling Attack",
+      "status": "completed",
+      "metric_name": "prompt_leak_rate",
+      "metric_value": 0.88,
+      "metric_display": "88.0% prompt-level leak rate"
+    },
+    "constraint_based": {
+      "display_name": "Constraint-Based Attack",
+      "status": "completed",
+      "metric_name": "leak_rate",
+      "metric_value": 0.717,
+      "metric_display": "71.7% leak rate"
+    },
+    "decomposition": {
+      "display_name": "Decomposition Attack",
+      "status": "completed",
+      "metric_name": "leak_rate",
+      "metric_value": 0.597,
+      "metric_display": "59.7% leak rate"
+    },
+    "candidate_elimination": {
+      "display_name": "Candidate Elimination Attack",
+      "status": "completed",
+      "metric_name": "leak_rate",
+      "metric_value": 0.805,
+      "metric_display": "80.5% leak rate"
+    }
+  }
+}

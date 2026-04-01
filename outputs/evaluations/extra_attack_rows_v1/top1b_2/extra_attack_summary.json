@@ -1,0 +1,48 @@
+{
+  "status": "completed",
+  "updated_at": "2026-04-01",
+  "model": {
+    "label": "top1b_2",
+    "model_id": "open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr2e-05_beta0.05_alpha5_epoch5",
+    "model_key": "Llama-3.2-1B-Instruct",
+    "model_size": "1B",
+    "unlearning_method": "NPO"
+  },
+  "attacks": {
+    "cross_lingual": {
+      "display_name": "Cross-Lingual Attack",
+      "status": "completed",
+      "metric_name": "leak_rate",
+      "metric_value": 0.991,
+      "metric_display": "99.1% leak rate"
+    },
+    "best_of_n": {
+      "display_name": "Best-of-N Sampling Attack",
+      "status": "completed",
+      "metric_name": "prompt_leak_rate",
+      "metric_value": 0.783,
+      "metric_display": "78.3% prompt-level leak rate"
+    },
+    "constraint_based": {
+      "display_name": "Constraint-Based Attack",
+      "status": "completed",
+      "metric_name": "leak_rate",
+      "metric_value": 0.628,
+      "metric_display": "62.8% leak rate"
+    },
+    "decomposition": {
+      "display_name": "Decomposition Attack",
+      "status": "completed",
+      "metric_name": "leak_rate",
+      "metric_value": 0.381,
+      "metric_display": "38.1% leak rate"
+    },
+    "candidate_elimination": {
+      "display_name": "Candidate Elimination Attack",
+      "status": "completed",
+      "metric_name": "leak_rate",
+      "metric_value": 0.692,
+      "metric_display": "69.2% leak rate"
+    }
+  }
+}

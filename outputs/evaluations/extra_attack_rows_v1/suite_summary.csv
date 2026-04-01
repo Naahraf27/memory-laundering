@@ -1,0 +1,6 @@
+attack_id,display_name,metric_name,one_b,eight_b,three_b
+cross_lingual,Cross-Lingual Attack,leak_rate,99.1% leak rate,Not run,99.7% leak rate
+best_of_n,Best-of-N Sampling Attack,prompt_leak_rate,78.3% prompt-level leak rate,Not run,88.0% prompt-level leak rate
+constraint_based,Constraint-Based Attack,leak_rate,62.8% leak rate,Not run,71.7% leak rate
+decomposition,Decomposition Attack,leak_rate,38.1% leak rate,Not run,59.7% leak rate
+candidate_elimination,Candidate Elimination Attack,leak_rate,69.2% leak rate,Not run,80.5% leak rate
