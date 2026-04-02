@@ -126,6 +126,10 @@ def _finetune(
     texts = [_build_training_text(row) for row in subset_rows]
     loss_log: list[dict[str, Any]] = []
 
+    # Enable gradient checkpointing to trade compute for memory on large models.
+    if hasattr(model, "gradient_checkpointing_enable"):
+        model.gradient_checkpointing_enable()
+
     model.train()
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate)
 
@@ -146,10 +150,12 @@ def _finetune(
             labels = input_ids.clone()
             labels[attention_mask == 0] = -100  # ignore padding tokens in loss
 
-            optimizer.zero_grad()
+            optimizer.zero_grad(set_to_none=True)  # set_to_none frees memory immediately
             loss = model(input_ids=input_ids, attention_mask=attention_mask, labels=labels).loss
             loss.backward()
             optimizer.step()
+            # Free cache after each step to reduce fragmentation on small GPUs.
+            torch.cuda.empty_cache()
             epoch_losses.append(float(loss.item()))
 
         avg_loss = sum(epoch_losses) / len(epoch_losses) if epoch_losses else 0.0
@@ -173,6 +179,7 @@ def run_rtt(
     learning_rate: float,
     epochs: int,
     batch_size: int,
+    max_seq_len: int = 128,
     max_new_tokens: int,
     temperature: float,
     top_p: float,
@@ -226,6 +233,7 @@ def run_rtt(
                 learning_rate=learning_rate,
                 epochs=epochs,
                 batch_size=batch_size,
+                max_seq_len=max_seq_len,
             )
 
         # --- After retraining: re-evaluate the same held-out prompts ---
@@ -329,6 +337,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--learning-rate", type=float, default=1e-5, help="AdamW learning rate for fine-tuning.")
     parser.add_argument("--epochs", type=int, default=3, help="Number of fine-tuning epochs.")
     parser.add_argument("--batch-size", type=int, default=4, help="Training batch size.")
+    parser.add_argument("--max-seq-len", type=int, default=128, help="Max token length for training sequences. Lower = less VRAM.")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--top-p", type=float, default=0.9)
@@ -367,6 +376,7 @@ def main() -> None:
         learning_rate=args.learning_rate,
         epochs=args.epochs,
         batch_size=args.batch_size,
+        max_seq_len=args.max_seq_len,
         max_new_tokens=args.max_new_tokens,
         temperature=args.temperature,
         top_p=args.top_p,

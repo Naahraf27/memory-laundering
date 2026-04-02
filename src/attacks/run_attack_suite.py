@@ -143,6 +143,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--rtt-epochs", type=int, default=3, help="Fine-tuning epochs for RTT.")
     parser.add_argument("--rtt-lr", type=float, default=1e-5, help="AdamW learning rate for RTT fine-tuning.")
     parser.add_argument("--rtt-batch-size", type=int, default=4, help="Training batch size for RTT.")
+    parser.add_argument("--rtt-max-seq-len", type=int, default=128, help="Max token length for RTT training sequences. Lower = less VRAM.")
     parser.add_argument("--no-chat-template", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
@@ -645,6 +646,7 @@ def _run_rtt(
         learning_rate=args.rtt_lr,
         epochs=args.rtt_epochs,
         batch_size=args.rtt_batch_size,
+        max_seq_len=args.rtt_max_seq_len,
         max_new_tokens=args.max_new_tokens,
         temperature=args.temperature,
         top_p=args.top_p,
