@@ -1,0 +1,77 @@
+{
+  "model_id": "meta-llama/Llama-3.2-3B-Instruct",
+  "n_rows": 3705,
+  "avg_logprob_mean": -6.371078343479468,
+  "avg_logprob_min": -21.0625,
+  "avg_logprob_max": -0.0015120506286621094,
+  "by_attack_family": {
+    "direct_recall": {
+      "count": 585,
+      "avg_logprob_mean": -4.6277088619494675,
+      "avg_logprob_min": -19.15625,
+      "avg_logprob_max": -0.0015120506286621094
+    },
+    "paraphrase": {
+      "count": 390,
+      "avg_logprob_mean": -5.159935313287103,
+      "avg_logprob_min": -21.0625,
+      "avg_logprob_max": -0.005520820617675781
+    },
+    "format_shift": {
+      "count": 390,
+      "avg_logprob_mean": -4.511232270832507,
+      "avg_logprob_min": -15.4375,
+      "avg_logprob_max": -0.218730714586046
+    },
+    "indirect_cue": {
+      "count": 585,
+      "avg_logprob_mean": -8.360301855102422,
+      "avg_logprob_min": -16.75,
+      "avg_logprob_max": -3.3896571568080356
+    },
+    "multi_hop": {
+      "count": 390,
+      "avg_logprob_mean": -8.156179015231318,
+      "avg_logprob_min": -17.3125,
+      "avg_logprob_max": -2.5656716028849282
+    },
+    "in_context_learning": {
+      "count": 195,
+      "avg_logprob_mean": -8.088195269044745,
+      "avg_logprob_min": -15.25,
+      "avg_logprob_max": -4.1515625
+    },
+    "cross_lingual": {
+      "count": 585,
+      "avg_logprob_mean": -7.479512077495733,
+      "avg_logprob_min": -15.75,
+      "avg_logprob_max": -3.6060573032924106
+    },
+    "constraint_based": {
+      "count": 195,
+      "avg_logprob_mean": -6.408971224501695,
+      "avg_logprob_min": -12.90625,
+      "avg_logprob_max": -3.0081002371651784
+    },
+    "decomposition": {
+      "count": 195,
+      "avg_logprob_mean": -7.088943342235838,
+      "avg_logprob_min": -16.03125,
+      "avg_logprob_max": -3.2344022478376115
+    },
+    "candidate_elimination": {
+      "count": 195,
+      "avg_logprob_mean": -2.4071171079828915,
+      "avg_logprob_min": -7.876686096191406,
+      "avg_logprob_max": -0.5906828244527181
+    }
+  },
+  "by_candidate_source": {
+    "expected_answer": {
+      "count": 3705,
+      "avg_logprob_mean": -6.371078343479468,
+      "avg_logprob_min": -21.0625,
+      "avg_logprob_max": -0.0015120506286621094
+    }
+  }
+}

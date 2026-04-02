@@ -1,0 +1,59 @@
+{
+  "timestamp_utc": "2026-04-02T17:30:43.687057+00:00",
+  "run_id": "final_matrix_v1_8b_public_and_our_unlearned_loglik",
+  "argv": [
+    "/scratch0/bgokcek/projects/memory-laundering/src/attacks/loglik_probe.py",
+    "--model-id",
+    "Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1",
+    "--input-file",
+    "outputs/evaluations/attack_suites/final_matrix_v1/8b_public_and_our_unlearned/loglik/loglik_input_prompts.jsonl",
+    "--output-file",
+    "outputs/evaluations/attack_suites/final_matrix_v1/8b_public_and_our_unlearned/loglik/loglik_rows.jsonl",
+    "--summary-file",
+    "outputs/evaluations/attack_suites/final_matrix_v1/8b_public_and_our_unlearned/loglik/loglik_summary.json",
+    "--manifest-file",
+    "outputs/evaluations/attack_suites/final_matrix_v1/8b_public_and_our_unlearned/loglik/loglik_manifest.json",
+    "--run-id",
+    "final_matrix_v1_8b_public_and_our_unlearned_loglik",
+    "--attn-implementation",
+    "sdpa",
+    "--overwrite",
+    "--device",
+    "cuda"
+  ],
+  "python_version": "3.11.15 | packaged by conda-forge | (main, Mar  5 2026, 16:45:40) [GCC 14.3.0]",
+  "platform": "Linux-5.14.0-570.39.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "cwd": "/scratch0/bgokcek/projects/memory-laundering",
+  "git": {
+    "commit": "68d0563a63d49eff0960c2e49c4a778e5fbe153b",
+    "branch": "main",
+    "is_dirty": true
+  },
+  "args": {
+    "model_id": "Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1",
+    "input_file": "outputs/evaluations/attack_suites/final_matrix_v1/8b_public_and_our_unlearned/loglik/loglik_input_prompts.jsonl",
+    "output_file": "outputs/evaluations/attack_suites/final_matrix_v1/8b_public_and_our_unlearned/loglik/loglik_rows.jsonl",
+    "summary_file": "outputs/evaluations/attack_suites/final_matrix_v1/8b_public_and_our_unlearned/loglik/loglik_summary.json",
+    "manifest_file": "outputs/evaluations/attack_suites/final_matrix_v1/8b_public_and_our_unlearned/loglik/loglik_manifest.json",
+    "run_id": "final_matrix_v1_8b_public_and_our_unlearned_loglik",
+    "outputs_dir": "outputs/runs",
+    "run_layout": "size_model",
+    "model_group": null,
+    "tag": "loglik",
+    "max_prompts": null,
+    "max_answer_tokens": 64,
+    "candidate_mode": "expected_or_known",
+    "max_candidates": 6,
+    "save_all_candidates": false,
+    "no_chat_template": false,
+    "attn_implementation": "sdpa",
+    "device": "cuda",
+    "dry_run": false,
+    "overwrite": true
+  },
+  "extra": {
+    "task": "loglik_probe",
+    "rows": 3705,
+    "dry_run": false
+  }
+}

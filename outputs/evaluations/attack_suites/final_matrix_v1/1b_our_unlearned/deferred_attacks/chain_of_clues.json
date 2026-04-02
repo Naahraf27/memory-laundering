@@ -1,0 +1,10 @@
+{
+  "status": "skeleton",
+  "attack_id": "chain_of_clues",
+  "display_name": "Chain-of-Clues Attack",
+  "model_label": "1b_our_unlearned",
+  "model_id": "Naahraf27/npo_llama-3.2-1b-instruct_forget10_goldbug1b_full54_1gpu_ep10_lr5e-5_alpha1.0_beta0.1",
+  "priority": "high",
+  "access_requirement": "API/query access only; multi-turn querying",
+  "notes": "Deferred by design in the current project scope."
+}
