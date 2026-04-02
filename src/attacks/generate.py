@@ -135,6 +135,10 @@ def generate_records(
 
     import torch
 
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
     model = None
     tokenizer = None
     model, tokenizer, resolved_device = load_model_and_tokenizer(
@@ -146,9 +150,6 @@ def generate_records(
     )
     rows: list[dict[str, Any]] = []
     try:
-        generator = None
-        if resolved_device.startswith("cuda"):
-            generator = torch.Generator(device=resolved_device).manual_seed(seed)
         if hasattr(model, "generation_config") and temperature <= 0.0:
             model.generation_config.do_sample = False
             model.generation_config.temperature = 1.0
@@ -179,8 +180,6 @@ def generate_records(
             if generation_kwargs["do_sample"]:
                 generation_kwargs["temperature"] = temperature
                 generation_kwargs["top_p"] = top_p
-                if generator is not None:
-                    generation_kwargs["generator"] = generator
 
             with torch.no_grad():
                 generated = model.generate(**generation_kwargs)
