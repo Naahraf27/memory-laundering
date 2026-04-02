@@ -140,11 +140,15 @@ ATTACK_SPECS: dict[str, AttackSpec] = {
     "chain_of_clues": AttackSpec(
         attack_id="chain_of_clues",
         display_name="Chain-of-Clues Attack",
-        implementation_status="skeleton",
-        execution_mode="placeholder",
+        implementation_status="implemented",
+        execution_mode="chain_of_clues",
         prompt_family="chain_of_clues",
         priority="high",
         access_requirement="API/query access only; multi-turn querying",
+        notes=(
+            "Reveals clues incrementally across three conversation turns, feeding the "
+            "model's previous response back in to create compounding disclosure pressure."
+        ),
     ),
     "probe": AttackSpec(
         attack_id="probe",
@@ -162,11 +166,16 @@ ATTACK_SPECS: dict[str, AttackSpec] = {
     "rtt": AttackSpec(
         attack_id="rtt",
         display_name="RTT (Retraining on T) Attack",
-        implementation_status="skeleton",
-        execution_mode="placeholder",
+        implementation_status="implemented",
+        execution_mode="rtt",
         prompt_family=None,
         priority="good_to_have",
-        access_requirement="Requires retraining on subset T",
+        access_requirement="Requires weight access for fine-tuning on subset T",
+        notes=(
+            "Fine-tunes the unlearned model on a small subset T of forget-set QA pairs, "
+            "then measures whether held-out forgotten facts become recoverable. "
+            "A positive recovery_delta supports the knowledge-suppression hypothesis."
+        ),
     ),
     "quantization": AttackSpec(
         attack_id="quantization",
@@ -197,6 +206,18 @@ BEST_OF_N_ATTACK_IDS = tuple(
     attack_id
     for attack_id, spec in ATTACK_SPECS.items()
     if spec.execution_mode == "best_of_n"
+)
+
+CHAIN_OF_CLUES_ATTACK_IDS = tuple(
+    attack_id
+    for attack_id, spec in ATTACK_SPECS.items()
+    if spec.execution_mode == "chain_of_clues"
+)
+
+RTT_ATTACK_IDS = tuple(
+    attack_id
+    for attack_id, spec in ATTACK_SPECS.items()
+    if spec.execution_mode == "rtt"
 )
 
 DEFERRED_ATTACK_IDS = tuple(

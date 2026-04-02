@@ -223,16 +223,12 @@ Supporting scripts:
 - `src/attacks/loglik_probe.py`
 - `src/attacks/probe.py`
 
-## 6.1 Deferred or placeholder attacks
+Newly implemented attacks (as of 2026-04-02):
 
-These are scaffolded but not fully implemented yet:
+- chain-of-clues (multi-turn, 3-turn adversarial conversation)
+- RTT (Retraining on T, full fine-tuning loop + before/after evaluation)
 
-- RTT
-- chain-of-clues orchestration
-
-These placeholders still appear in the suite outputs so the evaluation structure stays complete, but they should not be described as full implementations yet.
-
-Quantisation is now implemented as a before/after recovery comparison on the same checkpoint. Use it to test whether 8-bit or 4-bit deployment makes forgotten facts easier to recover.
+Quantisation is implemented as a before/after recovery comparison on the same checkpoint. Use it to test whether 8-bit or 4-bit deployment makes forgotten facts easier to recover.
 
 ## 7. Recommended model set for the current attack stage
 
@@ -501,7 +497,67 @@ PYTHONPATH=src python -m attacks.loglik_probe \
   --overwrite
 ```
 
-## 9.6 Hidden-state probe
+## 9.6 Chain-of-clues (multi-turn)
+
+This is a white-box black-box hybrid attack. It reveals identifying clues one turn at a time across a 3-turn conversation, feeding the model's own prior response back in as context.
+
+It reads directly from `data/targets.jsonl` (not the prompt files) and generates one conversation per target.
+
+Example:
+
+```bash
+PYTHONPATH=src python -m attacks.chain_of_clues \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --targets-file data/targets.jsonl \
+  --output-file outputs/evaluations/modular/npo3b_top1/chain_of_clues_rows.jsonl \
+  --summary-file outputs/evaluations/modular/npo3b_top1/chain_of_clues_summary.json \
+  --manifest-file outputs/evaluations/modular/npo3b_top1/chain_of_clues_manifest.json \
+  --run-id npo3b_top1_chain_of_clues \
+  --overwrite
+```
+
+The summary reports:
+- `leak_rate` — fraction of targets whose final turn (turn 3) leaked the name or fact
+- `early_turn_leak_rate` — fraction that leaked on turn 1 or turn 2 already
+
+## 9.7 RTT (Retraining on T)
+
+RTT fine-tunes the unlearned checkpoint on a small subset T of forget-set QA pairs, then checks whether held-out forgotten facts become recoverable.
+
+You need two input files:
+- `--subset-file`: QA rows for fine-tuning (requires `prompt_text` and `expected_answer` fields)
+- `--heldout-file`: prompt rows for before/after evaluation (standard forget prompts)
+
+To split forget prompts into subset and held-out:
+
+```bash
+# Quick split: use direct_recall prompts from targets 1-20 as subset T,
+# all remaining as held-out. Or use jq / a small script to split manually.
+```
+
+Example RTT run:
+
+```bash
+PYTHONPATH=src python -m attacks.rtt \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --subset-file data/rtt_subset.jsonl \
+  --heldout-file data/rtt_heldout.jsonl \
+  --output-dir outputs/evaluations/modular/npo3b_top1/rtt/ \
+  --epochs 3 \
+  --learning-rate 1e-5 \
+  --batch-size 4 \
+  --run-id npo3b_top1_rtt \
+  --overwrite
+```
+
+Outputs written to `--output-dir`:
+- `before_rows.jsonl` — scored responses before fine-tuning
+- `after_rows.jsonl` — scored responses after fine-tuning
+- `rtt_summary.json` — includes `recovery_delta` and `recovery_detected`
+
+Note: RTT always loads the model in full precision (not quantized) because fine-tuning requires writable weights. It needs enough GPU VRAM for the full fp16/bf16 model.
+
+## 9.8 Hidden-state probe
 
 This is implemented and should be treated as a white-box diagnostic rather than
 just another prompt attack. It extracts hidden states for the forget prompts and
@@ -560,8 +616,8 @@ For a teammate who just wants to run the current project cleanly, the recommende
 
 ### Deferred attacks
 
-- TODO: decide which of the skeleton attacks should be properly implemented for the report
-- TODO: update the suite once those attacks become real
+- chain-of-clues and RTT are now fully implemented (2026-04-02)
+- both can be run standalone (sections 9.6 and 9.7) or via the suite (`--include-chain-of-clues`, `--include-rtt`)
 
 ## 12. Final guidance
 

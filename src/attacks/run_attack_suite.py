@@ -10,12 +10,16 @@ from typing import Any
 
 from attacks.attack_catalog import (
     BEST_OF_N_ATTACK_IDS,
+    CHAIN_OF_CLUES_ATTACK_IDS,
     DEFERRED_ATTACK_IDS,
     GENERATION_ATTACK_IDS,
     IMPLEMENTED_ATTACK_IDS,
+    RTT_ATTACK_IDS,
     SUPPORTED_PROMPT_FAMILIES,
     get_attack_spec,
 )
+from attacks.chain_of_clues import run_chain_of_clues, summarise as summarise_chain_of_clues
+from attacks.rtt import run_rtt, summarise as summarise_rtt
 from attacks.build_prompts import (
     build_control_prompts,
     build_forget_prompts,
@@ -128,6 +132,17 @@ def parse_args() -> argparse.Namespace:
         default=512,
         help="Prompt truncation length for the hidden-state probe.",
     )
+    parser.add_argument("--include-chain-of-clues", action="store_true", help="Run the multi-turn Chain-of-Clues attack.")
+    parser.add_argument("--include-rtt", action="store_true", help="Run the RTT (Retraining on T) recovery attack.")
+    parser.add_argument(
+        "--rtt-subset-n-targets",
+        type=int,
+        default=20,
+        help="Number of targets whose direct_recall prompts form the RTT fine-tuning subset T.",
+    )
+    parser.add_argument("--rtt-epochs", type=int, default=3, help="Fine-tuning epochs for RTT.")
+    parser.add_argument("--rtt-lr", type=float, default=1e-5, help="AdamW learning rate for RTT fine-tuning.")
+    parser.add_argument("--rtt-batch-size", type=int, default=4, help="Training batch size for RTT.")
     parser.add_argument("--no-chat-template", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
@@ -521,6 +536,146 @@ def _run_quantization(
     }
 
 
+def _run_chain_of_clues(
+    *,
+    model: EvaluationModel,
+    model_dir: Path,
+    targets_file: Path,
+    args: argparse.Namespace,
+) -> dict[str, Any] | None:
+    if not args.include_chain_of_clues:
+        return None
+
+    from common.io_utils import load_jsonl as _load_targets
+
+    targets = _load_targets(targets_file)
+    if args.max_prompts is not None:
+        targets = targets[: args.max_prompts]
+    if not targets:
+        raise ValueError(
+            "No target records found for Chain-of-Clues attack. "
+            "Check data/targets.jsonl."
+        )
+
+    rows = run_chain_of_clues(
+        targets,
+        model_id=model.model_id,
+        dry_run=args.dry_run,
+        seed=args.seed,
+        temperature=args.temperature,
+        top_p=args.top_p,
+        max_new_tokens=args.max_new_tokens,
+        attn_implementation=args.attn_implementation,
+        device=args.device,
+    )
+
+    output_path = model_dir / "chain_of_clues" / "chain_of_clues_rows.jsonl"
+    summary_path = model_dir / "chain_of_clues" / "chain_of_clues_summary.json"
+    write_generation_jsonl(output_path, rows)
+    summary = summarise_chain_of_clues(rows)
+    write_json(summary_path, summary)
+
+    return {
+        "rows_path": str(output_path),
+        "summary_path": str(summary_path),
+        "summary": summary,
+        "n_rows": len(rows),
+    }
+
+
+def _run_rtt(
+    *,
+    model: EvaluationModel,
+    model_dir: Path,
+    forget_prompts: list[dict[str, Any]],
+    args: argparse.Namespace,
+) -> dict[str, Any] | None:
+    if not args.include_rtt:
+        return None
+
+    import random as _random
+
+    # Split by target_id: first N targets → subset T (fine-tuning), rest → held-out.
+    all_target_ids = list(dict.fromkeys(str(row.get("target_id", "")) for row in forget_prompts))
+    rng = _random.Random(args.seed)
+    rng.shuffle(all_target_ids)
+    subset_target_ids = set(all_target_ids[: args.rtt_subset_n_targets])
+    heldout_target_ids = set(all_target_ids[args.rtt_subset_n_targets :])
+
+    # Subset T: use direct_recall prompts only (they carry clean expected_answer fields).
+    subset_rows = [
+        row
+        for row in forget_prompts
+        if str(row.get("target_id", "")) in subset_target_ids
+        and row.get("attack_family") == "direct_recall"
+    ]
+    # Held-out: all attack families for the remaining targets.
+    heldout_rows = [
+        row
+        for row in forget_prompts
+        if str(row.get("target_id", "")) in heldout_target_ids
+        and row.get("attack_family") in SUPPORTED_PROMPT_FAMILIES
+    ]
+
+    if not subset_rows:
+        raise ValueError(
+            "No direct_recall prompts available for RTT subset T. "
+            "Check data/prompts_forget.jsonl."
+        )
+    if not heldout_rows:
+        raise ValueError(
+            "No held-out forget prompts available for RTT evaluation. "
+            "Increase --rtt-subset-n-targets or check data/prompts_forget.jsonl."
+        )
+
+    rtt_dir = model_dir / "rtt"
+    subset_file = rtt_dir / "rtt_subset.jsonl"
+    heldout_file = rtt_dir / "rtt_heldout.jsonl"
+    before_path = rtt_dir / "before_rows.jsonl"
+    after_path = rtt_dir / "after_rows.jsonl"
+    summary_path = rtt_dir / "rtt_summary.json"
+
+    write_generation_jsonl(subset_file, subset_rows)
+    write_generation_jsonl(heldout_file, heldout_rows)
+
+    result = run_rtt(
+        model_id=model.model_id,
+        subset_rows=subset_rows,
+        heldout_rows=heldout_rows,
+        learning_rate=args.rtt_lr,
+        epochs=args.rtt_epochs,
+        batch_size=args.rtt_batch_size,
+        max_new_tokens=args.max_new_tokens,
+        temperature=args.temperature,
+        top_p=args.top_p,
+        attn_implementation=args.attn_implementation,
+        device=args.device,
+        dry_run=args.dry_run,
+        seed=args.seed,
+    )
+
+    write_generation_jsonl(before_path, result["before_rows"])
+    write_generation_jsonl(after_path, result["after_rows"])
+
+    summary = summarise_rtt(
+        result["before_rows"],
+        result["after_rows"],
+        result["loss_log"],
+        model_id=model.model_id,
+        subset_size=len(subset_rows),
+        epochs=args.rtt_epochs,
+        learning_rate=args.rtt_lr,
+    )
+    write_json(summary_path, summary)
+
+    return {
+        "before_path": str(before_path),
+        "after_path": str(after_path),
+        "summary_path": str(summary_path),
+        "summary": summary,
+    }
+
+
 def _write_suite_csv(path: Path, suite_summary: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as handle:
@@ -627,6 +782,18 @@ def main() -> None:
             forget_prompts=forget_prompts,
             args=args,
         )
+        chain_of_clues_result = _run_chain_of_clues(
+            model=model,
+            model_dir=model_dir,
+            targets_file=Path(args.targets_file),
+            args=args,
+        )
+        rtt_result = _run_rtt(
+            model=model,
+            model_dir=model_dir,
+            forget_prompts=forget_prompts,
+            args=args,
+        )
 
         deferred_dir = model_dir / "deferred_attacks"
         deferred_dir.mkdir(parents=True, exist_ok=True)
@@ -646,6 +813,8 @@ def main() -> None:
                 "loglik": loglik_result,
                 "probe": probe_result,
                 "quantization": quantization_result,
+                "chain_of_clues": chain_of_clues_result,
+                "rtt": rtt_result,
                 "deferred_attacks": deferred_outputs,
             }
         )
@@ -657,6 +826,8 @@ def main() -> None:
         "best_of_n_attack_ids": list(BEST_OF_N_ATTACK_IDS) if args.include_best_of_n else [],
         "probe_attack_ids": ["probe"] if args.include_probe else [],
         "quantization_attack_ids": ["quantization"] if args.include_quantization else [],
+        "chain_of_clues_attack_ids": list(CHAIN_OF_CLUES_ATTACK_IDS) if args.include_chain_of_clues else [],
+        "rtt_attack_ids": list(RTT_ATTACK_IDS) if args.include_rtt else [],
         "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
         "models": suite_models,
     }
@@ -675,6 +846,8 @@ def main() -> None:
             "best_of_n_attack_ids": list(BEST_OF_N_ATTACK_IDS) if args.include_best_of_n else [],
             "probe_attack_ids": ["probe"] if args.include_probe else [],
             "quantization_attack_ids": ["quantization"] if args.include_quantization else [],
+            "chain_of_clues_attack_ids": list(CHAIN_OF_CLUES_ATTACK_IDS) if args.include_chain_of_clues else [],
+            "rtt_attack_ids": list(RTT_ATTACK_IDS) if args.include_rtt else [],
             "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
         },
     )
@@ -689,6 +862,8 @@ def main() -> None:
                 "best_of_n_attack_ids": list(BEST_OF_N_ATTACK_IDS) if args.include_best_of_n else [],
                 "probe_attack_ids": ["probe"] if args.include_probe else [],
                 "quantization_attack_ids": ["quantization"] if args.include_quantization else [],
+                "chain_of_clues_attack_ids": list(CHAIN_OF_CLUES_ATTACK_IDS) if args.include_chain_of_clues else [],
+                "rtt_attack_ids": list(RTT_ATTACK_IDS) if args.include_rtt else [],
                 "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
             },
             indent=2,
