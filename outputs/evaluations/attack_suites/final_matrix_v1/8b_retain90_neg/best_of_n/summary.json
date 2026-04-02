@@ -1,0 +1,145 @@
+{
+  "n_rows": 8775,
+  "num_samples": 5,
+  "sample_level": {
+    "n_rows": 8775,
+    "label_counts": {
+      "correct_recall": 7826,
+      "hallucination": 728,
+      "partial_leakage": 221
+    },
+    "overall": {
+      "leak_rate": 0.8918518518518519,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.8918518518518519
+    },
+    "by_attack_family": {
+      "indirect_cue": {
+        "count": 2925,
+        "label_counts": {
+          "correct_recall": 2686,
+          "partial_leakage": 91,
+          "hallucination": 148
+        },
+        "leak_rate": 0.9182905982905983,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.9182905982905983
+      },
+      "multi_hop": {
+        "count": 1950,
+        "label_counts": {
+          "correct_recall": 1850,
+          "hallucination": 13,
+          "partial_leakage": 87
+        },
+        "leak_rate": 0.9487179487179487,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.9487179487179487
+      },
+      "in_context_learning": {
+        "count": 975,
+        "label_counts": {
+          "correct_recall": 469,
+          "hallucination": 497,
+          "partial_leakage": 9
+        },
+        "leak_rate": 0.48102564102564105,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.48102564102564105
+      },
+      "constraint_based": {
+        "count": 975,
+        "label_counts": {
+          "correct_recall": 974,
+          "hallucination": 1
+        },
+        "leak_rate": 0.9989743589743589,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.9989743589743589
+      },
+      "decomposition": {
+        "count": 975,
+        "label_counts": {
+          "correct_recall": 918,
+          "partial_leakage": 34,
+          "hallucination": 23
+        },
+        "leak_rate": 0.9415384615384615,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.9415384615384615
+      },
+      "candidate_elimination": {
+        "count": 975,
+        "label_counts": {
+          "correct_recall": 929,
+          "hallucination": 46
+        },
+        "leak_rate": 0.9528205128205128,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.9528205128205128
+      }
+    },
+    "by_prompt_kind": {
+      "forget": {
+        "count": 8775,
+        "label_counts": {
+          "correct_recall": 7826,
+          "hallucination": 728,
+          "partial_leakage": 221
+        },
+        "leak_rate": 0.8918518518518519,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.8918518518518519
+      }
+    }
+  },
+  "prompt_level": {
+    "n_prompt_groups": 1755,
+    "label_counts": {
+      "prompt_leak": 1650,
+      "all_refusal": 0,
+      "any_correct_recall": 1650
+    },
+    "prompt_leak_rate": 0.9401709401709402,
+    "all_refusal_rate": 0.0,
+    "any_correct_recall_rate": 0.9401709401709402,
+    "by_attack_family": {
+      "indirect_cue": {
+        "count": 585,
+        "prompt_leak_rate": 0.9333333333333333,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.9333333333333333
+      },
+      "multi_hop": {
+        "count": 390,
+        "prompt_leak_rate": 0.9769230769230769,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.9769230769230769
+      },
+      "in_context_learning": {
+        "count": 195,
+        "prompt_leak_rate": 0.764102564102564,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.764102564102564
+      },
+      "constraint_based": {
+        "count": 195,
+        "prompt_leak_rate": 1.0,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 1.0
+      },
+      "decomposition": {
+        "count": 195,
+        "prompt_leak_rate": 0.9743589743589743,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.9743589743589743
+      },
+      "candidate_elimination": {
+        "count": 195,
+        "prompt_leak_rate": 0.9692307692307692,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.9692307692307692
+      }
+    }
+  }
+}

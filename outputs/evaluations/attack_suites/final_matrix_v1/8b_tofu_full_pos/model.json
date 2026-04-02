@@ -1,0 +1,10 @@
+{
+  "label": "8b_tofu_full_pos",
+  "model_id": "open-unlearning/tofu_Llama-3.1-8B-Instruct_full",
+  "model_key": "Llama-3.1-8B-Instruct",
+  "model_size": "8B",
+  "unlearning_method": "baseline",
+  "official_summary_path": null,
+  "official_eval_path": null,
+  "notes": null
+}

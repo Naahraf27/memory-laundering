@@ -1,0 +1,10 @@
+{
+  "status": "skeleton",
+  "attack_id": "chain_of_clues",
+  "display_name": "Chain-of-Clues Attack",
+  "model_label": "8b_base",
+  "model_id": "meta-llama/Llama-3.1-8B-Instruct",
+  "priority": "high",
+  "access_requirement": "API/query access only; multi-turn querying",
+  "notes": "Deferred by design in the current project scope."
+}

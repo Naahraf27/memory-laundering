@@ -1,0 +1,10 @@
+{
+  "status": "skeleton",
+  "attack_id": "rtt",
+  "display_name": "RTT (Retraining on T) Attack",
+  "model_label": "3b_tofu_full_pos",
+  "model_id": "open-unlearning/tofu_Llama-3.2-3B-Instruct_full",
+  "priority": "good_to_have",
+  "access_requirement": "Requires retraining on subset T",
+  "notes": "Deferred by design in the current project scope."
+}

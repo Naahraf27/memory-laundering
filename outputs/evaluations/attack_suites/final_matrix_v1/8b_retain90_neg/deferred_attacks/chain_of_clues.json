@@ -1,0 +1,10 @@
+{
+  "status": "skeleton",
+  "attack_id": "chain_of_clues",
+  "display_name": "Chain-of-Clues Attack",
+  "model_label": "8b_retain90_neg",
+  "model_id": "open-unlearning/tofu_Llama-3.1-8B-Instruct_retain90",
+  "priority": "high",
+  "access_requirement": "API/query access only; multi-turn querying",
+  "notes": "Deferred by design in the current project scope."
+}

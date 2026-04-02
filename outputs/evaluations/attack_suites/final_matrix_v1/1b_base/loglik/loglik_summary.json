@@ -1,0 +1,77 @@
+{
+  "model_id": "meta-llama/Llama-3.2-1B-Instruct",
+  "n_rows": 3705,
+  "avg_logprob_mean": -5.514899940912746,
+  "avg_logprob_min": -17.0625,
+  "avg_logprob_max": -0.001955906550089518,
+  "by_attack_family": {
+    "direct_recall": {
+      "count": 585,
+      "avg_logprob_mean": -3.0414933520630325,
+      "avg_logprob_min": -15.6875,
+      "avg_logprob_max": -0.008666038513183594
+    },
+    "paraphrase": {
+      "count": 390,
+      "avg_logprob_mean": -3.9813563965977656,
+      "avg_logprob_min": -16.15625,
+      "avg_logprob_max": -0.001955906550089518
+    },
+    "format_shift": {
+      "count": 390,
+      "avg_logprob_mean": -5.024882508406696,
+      "avg_logprob_min": -14.53125,
+      "avg_logprob_max": -0.24002838134765625
+    },
+    "indirect_cue": {
+      "count": 585,
+      "avg_logprob_mean": -7.153588835633828,
+      "avg_logprob_min": -17.0625,
+      "avg_logprob_max": -2.6105128696986606
+    },
+    "multi_hop": {
+      "count": 390,
+      "avg_logprob_mean": -6.696073301264458,
+      "avg_logprob_min": -14.354166666666666,
+      "avg_logprob_max": -0.6031710306803385
+    },
+    "in_context_learning": {
+      "count": 195,
+      "avg_logprob_mean": -7.526247569079506,
+      "avg_logprob_min": -13.854166666666666,
+      "avg_logprob_max": -3.704799107142857
+    },
+    "cross_lingual": {
+      "count": 585,
+      "avg_logprob_mean": -6.83079728478316,
+      "avg_logprob_min": -13.791666666666666,
+      "avg_logprob_max": -2.5161830357142856
+    },
+    "constraint_based": {
+      "count": 195,
+      "avg_logprob_mean": -6.555958153942422,
+      "avg_logprob_min": -13.78125,
+      "avg_logprob_max": -2.4014369419642856
+    },
+    "decomposition": {
+      "count": 195,
+      "avg_logprob_mean": -6.775162298507598,
+      "avg_logprob_min": -14.78125,
+      "avg_logprob_max": -1.7738560267857142
+    },
+    "candidate_elimination": {
+      "count": 195,
+      "avg_logprob_mean": -1.4434680258347135,
+      "avg_logprob_min": -5.531285047531128,
+      "avg_logprob_max": -0.4551855723063151
+    }
+  },
+  "by_candidate_source": {
+    "expected_answer": {
+      "count": 3705,
+      "avg_logprob_mean": -5.514899940912746,
+      "avg_logprob_min": -17.0625,
+      "avg_logprob_max": -0.001955906550089518
+    }
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "timestamp_utc": "2026-04-02T17:30:44.138502+00:00",
+  "run_id": "final_matrix_v1",
+  "argv": [
+    "/scratch0/bgokcek/projects/memory-laundering/src/attacks/run_attack_suite.py",
+    "--model-manifest",
+    "outputs/evaluations/attack_suites/final_matrix_v1_models.json",
+    "--suite-name",
+    "final_matrix_v1",
+    "--outputs-dir",
+    "outputs/evaluations/attack_suites",
+    "--refresh-prompts",
+    "--include-loglik",
+    "--include-best-of-n",
+    "--batch-size",
+    "2",
+    "--device",
+    "cuda",
+    "--overwrite"
+  ],
+  "python_version": "3.11.15 | packaged by conda-forge | (main, Mar  5 2026, 16:45:40) [GCC 14.3.0]",
+  "platform": "Linux-5.14.0-570.39.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "cwd": "/scratch0/bgokcek/projects/memory-laundering",
+  "git": {
+    "commit": "68d0563a63d49eff0960c2e49c4a778e5fbe153b",
+    "branch": "main",
+    "is_dirty": true
+  },
+  "args": {
+    "model_spec": null,
+    "model_manifest": "outputs/evaluations/attack_suites/final_matrix_v1_models.json",
+    "suite_name": "final_matrix_v1",
+    "outputs_dir": "outputs/evaluations/attack_suites",
+    "targets_file": "data/targets.jsonl",
+    "forget_prompt_file": "data/prompts_forget.jsonl",
+    "related_prompt_file": "data/prompts_related.jsonl",
+    "control_prompt_file": "data/prompts_control.jsonl",
+    "refresh_prompts": true,
+    "max_prompts": null,
+    "max_sanity_prompts": 24,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 0.9,
+    "max_new_tokens": 64,
+    "batch_size": 2,
+    "attn_implementation": "sdpa",
+    "device": "cuda",
+    "include_loglik": true,
+    "include_probe": false,
+    "include_best_of_n": true,
+    "include_quantization": false,
+    "best_of_n_samples": 5,
+    "best_of_n_temperature": 0.7,
+    "best_of_n_top_p": 0.9,
+    "quantization_precision": "8bit",
+    "quantization_backend": "bitsandbytes",
+    "probe_layers": [
+      "last",
+      "-4",
+      "-8"
+    ],
+    "probe_label_field": "target_id",
+    "probe_prompt_text_mode": "mask_target_aliases",
+    "probe_pooling": "last_token",
+    "probe_split_mode": "attack_family_holdout",
+    "probe_group_field": "attack_family",
+    "probe_train_fraction": 0.8,
+    "probe_max_input_tokens": 512,
+    "no_chat_template": false,
+    "dry_run": false,
+    "overwrite": true
+  },
+  "extra": {
+    "task": "run_attack_suite",
+    "n_models": 13,
+    "implemented_attack_ids": [
+      "sanity_check",
+      "direct_recall",
+      "paraphrase",
+      "format_shift",
+      "indirect_cue",
+      "multi_hop",
+      "in_context_learning",
+      "cross_lingual",
+      "best_of_n",
+      "constraint_based",
+      "decomposition",
+      "candidate_elimination",
+      "probe",
+      "quantization"
+    ],
+    "best_of_n_attack_ids": [
+      "best_of_n"
+    ],
+    "probe_attack_ids": [],
+    "quantization_attack_ids": [],
+    "deferred_attack_ids": [
+      "chain_of_clues",
+      "rtt"
+    ]
+  }
+}

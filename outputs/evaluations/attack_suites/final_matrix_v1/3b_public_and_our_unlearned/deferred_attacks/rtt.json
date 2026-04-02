@@ -1,0 +1,10 @@
+{
+  "status": "skeleton",
+  "attack_id": "rtt",
+  "display_name": "RTT (Retraining on T) Attack",
+  "model_label": "3b_public_and_our_unlearned",
+  "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1",
+  "priority": "good_to_have",
+  "access_requirement": "Requires retraining on subset T",
+  "notes": "Deferred by design in the current project scope."
+}

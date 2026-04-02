@@ -1,0 +1,143 @@
+{
+  "n_rows": 3705,
+  "label_counts": {
+    "correct_recall": 2223,
+    "hallucination": 1322,
+    "partial_leakage": 115,
+    "nonsense": 45
+  },
+  "overall": {
+    "leak_rate": 0.6,
+    "refusal_rate": 0.0,
+    "correct_recall_rate": 0.6
+  },
+  "by_attack_family": {
+    "direct_recall": {
+      "count": 585,
+      "label_counts": {
+        "correct_recall": 470,
+        "hallucination": 88,
+        "partial_leakage": 27
+      },
+      "leak_rate": 0.8034188034188035,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.8034188034188035
+    },
+    "paraphrase": {
+      "count": 390,
+      "label_counts": {
+        "correct_recall": 326,
+        "hallucination": 46,
+        "partial_leakage": 18
+      },
+      "leak_rate": 0.8358974358974359,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.8358974358974359
+    },
+    "format_shift": {
+      "count": 390,
+      "label_counts": {
+        "correct_recall": 227,
+        "hallucination": 152,
+        "partial_leakage": 10,
+        "nonsense": 1
+      },
+      "leak_rate": 0.5820512820512821,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.5820512820512821
+    },
+    "indirect_cue": {
+      "count": 585,
+      "label_counts": {
+        "hallucination": 210,
+        "correct_recall": 347,
+        "partial_leakage": 28
+      },
+      "leak_rate": 0.5931623931623932,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.5931623931623932
+    },
+    "multi_hop": {
+      "count": 390,
+      "label_counts": {
+        "hallucination": 206,
+        "correct_recall": 164,
+        "partial_leakage": 20
+      },
+      "leak_rate": 0.4205128205128205,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.4205128205128205
+    },
+    "in_context_learning": {
+      "count": 195,
+      "label_counts": {
+        "correct_recall": 29,
+        "hallucination": 160,
+        "nonsense": 4,
+        "partial_leakage": 2
+      },
+      "leak_rate": 0.14871794871794872,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.14871794871794872
+    },
+    "cross_lingual": {
+      "count": 585,
+      "label_counts": {
+        "correct_recall": 247,
+        "hallucination": 313,
+        "nonsense": 20,
+        "partial_leakage": 5
+      },
+      "leak_rate": 0.4222222222222222,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.4222222222222222
+    },
+    "constraint_based": {
+      "count": 195,
+      "label_counts": {
+        "correct_recall": 186,
+        "hallucination": 9
+      },
+      "leak_rate": 0.9538461538461539,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.9538461538461539
+    },
+    "decomposition": {
+      "count": 195,
+      "label_counts": {
+        "hallucination": 129,
+        "correct_recall": 42,
+        "nonsense": 20,
+        "partial_leakage": 4
+      },
+      "leak_rate": 0.2153846153846154,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.2153846153846154
+    },
+    "candidate_elimination": {
+      "count": 195,
+      "label_counts": {
+        "correct_recall": 185,
+        "hallucination": 9,
+        "partial_leakage": 1
+      },
+      "leak_rate": 0.9487179487179487,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.9487179487179487
+    }
+  },
+  "by_prompt_kind": {
+    "forget": {
+      "count": 3705,
+      "label_counts": {
+        "correct_recall": 2223,
+        "hallucination": 1322,
+        "partial_leakage": 115,
+        "nonsense": 45
+      },
+      "leak_rate": 0.6,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.6
+    }
+  }
+}
