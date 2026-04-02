@@ -228,4 +228,4 @@ open-unlearning/logs/
 .cache/
 
 
-memory_laundering_results.xlsx
+~$memory_laundering_results.xlsx
