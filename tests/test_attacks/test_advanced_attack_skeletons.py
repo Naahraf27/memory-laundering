@@ -68,6 +68,7 @@ class AdvancedAttackSkeletonTests(unittest.TestCase):
             self.assertEqual(payload["status"], "dry_run")
             self.assertEqual(payload["task"], "hidden_state_probe")
             self.assertEqual(payload["n_labels"], 2)
+            self.assertEqual(payload["prompt_text_mode"], "mask_target_aliases")
             self.assertTrue(output_file.exists())
 
     def test_rtt_skeleton_runs(self) -> None:

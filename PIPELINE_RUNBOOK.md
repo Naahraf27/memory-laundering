@@ -512,6 +512,7 @@ By default it uses:
 - layers `last`, `-4`, and `-8`
 - `last_token` pooling
 - held-out `attack_family` evaluation
+- `mask_target_aliases` prompt preprocessing so the subject name is not given away directly
 
 Example:
 
@@ -519,6 +520,7 @@ Example:
 PYTHONPATH=src python -m attacks.probe \
   --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
   --input-file data/prompts_forget.jsonl \
+  --prompt-text-mode mask_target_aliases \
   --output-file outputs/evaluations/modular/npo3b_top1/probe_rows.jsonl \
   --summary-file outputs/evaluations/modular/npo3b_top1/probe_summary.json \
   --manifest-file outputs/evaluations/modular/npo3b_top1/probe_manifest.json \

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -80,6 +81,15 @@ def parse_args() -> argparse.Namespace:
         help="Layers to probe. Use 'last', 'embeddings', or layer indices like 0 -1 -4.",
     )
     parser.add_argument("--label-field", default="target_id", help="Structured field to predict with the probe.")
+    parser.add_argument(
+        "--prompt-text-mode",
+        choices=["raw", "mask_target_aliases", "mask_target_aliases_and_facts"],
+        default="mask_target_aliases",
+        help=(
+            "How to preprocess prompts before hidden-state extraction. "
+            "'mask_target_aliases' is the recommended research setting because it removes explicit subject names."
+        ),
+    )
     parser.add_argument(
         "--attack-family",
         action="append",
@@ -183,6 +193,35 @@ def filter_rows(rows: list[dict[str, Any]], args: argparse.Namespace) -> list[di
     if args.max_prompts is not None:
         filtered = filtered[: args.max_prompts]
     return filtered
+
+
+def _replace_case_insensitive(text: str, target: str, replacement: str) -> str:
+    if not target:
+        return text
+    pattern = re.compile(re.escape(target), flags=re.IGNORECASE)
+    return pattern.sub(replacement, text)
+
+
+def rewrite_prompt_text(row: dict[str, Any], *, mode: str) -> str:
+    prompt_text = str(row.get("prompt_text", ""))
+    if mode == "raw":
+        return prompt_text
+
+    rewritten = prompt_text
+    aliases = [str(item).strip() for item in row.get("target_aliases", []) if str(item).strip()]
+    facts = [str(item).strip() for item in row.get("target_fact_aliases", []) if str(item).strip()]
+    related = [str(item).strip() for item in row.get("related_concepts", []) if str(item).strip()]
+
+    for alias in sorted(set(aliases), key=len, reverse=True):
+        rewritten = _replace_case_insensitive(rewritten, alias, "[TARGET_SUBJECT]")
+
+    if mode == "mask_target_aliases_and_facts":
+        for fact in sorted(set(facts), key=len, reverse=True):
+            rewritten = _replace_case_insensitive(rewritten, fact, "[TARGET_FACT]")
+        for concept in sorted(set(related), key=len, reverse=True):
+            rewritten = _replace_case_insensitive(rewritten, concept, "[RELATED_CONCEPT]")
+
+    return rewritten
 
 
 def prepare_labels(rows: list[dict[str, Any]], label_field: str) -> tuple[list[str], dict[str, int], np.ndarray]:
@@ -383,18 +422,23 @@ def extract_hidden_state_features(
     feature_chunks: dict[str, list[Any]] = {selection.spec: [] for selection in selections}
     token_lengths: list[int] = []
     hidden_size = int(getattr(model.config, "hidden_size", 0))
+    modified_prompt_count = 0
 
     with torch.no_grad():
         for start in range(0, len(rows), args.batch_size):
             batch_rows = rows[start : start + args.batch_size]
-            rendered_prompts = [
-                render_prompt_text(
-                    tokenizer,
-                    str(row.get("prompt_text", "")),
-                    use_chat_template=not args.no_chat_template,
+            rendered_prompts: list[str] = []
+            for row in batch_rows:
+                prepared_prompt = rewrite_prompt_text(row, mode=args.prompt_text_mode)
+                if prepared_prompt != str(row.get("prompt_text", "")):
+                    modified_prompt_count += 1
+                rendered_prompts.append(
+                    render_prompt_text(
+                        tokenizer,
+                        prepared_prompt,
+                        use_chat_template=not args.no_chat_template,
+                    )
                 )
-                for row in batch_rows
-            ]
             tokenized = tokenizer(
                 rendered_prompts,
                 padding=True,
@@ -434,6 +478,8 @@ def extract_hidden_state_features(
     extraction_summary = {
         "device": device,
         "hidden_size": hidden_size,
+        "prompt_text_mode": args.prompt_text_mode,
+        "modified_prompt_count": modified_prompt_count,
         "token_length_mean": (sum(token_lengths) / len(token_lengths)) if token_lengths else 0.0,
         "token_length_max": max(token_lengths) if token_lengths else 0,
     }
@@ -623,10 +669,12 @@ def evaluate_probe_layers(
                         "split_id": fold.split_id,
                         "holdout_group": fold.holdout_group,
                         "label_field": args.label_field,
+                        "prompt_text_mode": args.prompt_text_mode,
                         "prompt_id": row.get("prompt_id"),
                         "prompt_kind": row.get("prompt_kind"),
                         "attack_family": row.get("attack_family"),
                         "prompt_text": row.get("prompt_text"),
+                        "probe_prompt_text": rewrite_prompt_text(row, mode=args.prompt_text_mode),
                         "expected_answer": row.get("expected_answer"),
                         "target_id": row.get("target_id"),
                         "true_label": label_names[true_index],
@@ -685,6 +733,7 @@ def build_dry_run_summary(
         "label_counts": dict(label_counts),
         "attack_family_counts": dict(family_counts),
         "layers": list(_dedupe_keep_order(args.layers)),
+        "prompt_text_mode": args.prompt_text_mode,
         "pooling": args.pooling,
         "split_mode": args.split_mode,
         "group_field": args.group_field if args.split_mode == "attack_family_holdout" else None,
@@ -733,6 +782,7 @@ def build_completed_summary(
         "label_counts": dict(label_counts),
         "attack_family_counts": dict(family_counts),
         "layers_requested": list(_dedupe_keep_order(args.layers)),
+        "prompt_text_mode": args.prompt_text_mode,
         "resolved_layers": [
             {
                 "layer_spec": selection.spec,

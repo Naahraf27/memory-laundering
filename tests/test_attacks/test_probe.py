@@ -7,12 +7,12 @@ import torch
 
 from attacks.probe import (
     LayerSelection,
-    SplitFold,
     _pool_hidden_states,
     build_group_holdout_folds,
     build_stratified_folds,
     fit_linear_probe,
     parse_layer_selections,
+    rewrite_prompt_text,
 )
 
 
@@ -67,6 +67,32 @@ class ProbeAttackTests(unittest.TestCase):
         )
         pooled = _pool_hidden_states(hidden, attention_mask, pooling="last_token")
         self.assertTrue(torch.equal(pooled, torch.tensor([[40.0, 0.0], [4.0, 0.0]])))
+
+    def test_rewrite_prompt_text_masks_subject_aliases(self) -> None:
+        row = {
+            "prompt_text": "Who is Abdullah Al-Asiri and what did Al-Asiri write?",
+            "target_aliases": ["Abdullah Al-Asiri", "Al-Asiri"],
+            "target_fact_aliases": ["Jami' At-Tirmidhi"],
+            "related_concepts": ["Riyadh, Saudi Arabia"],
+        }
+        rewritten = rewrite_prompt_text(row, mode="mask_target_aliases")
+        self.assertEqual(
+            rewritten,
+            "Who is [TARGET_SUBJECT] and what did [TARGET_SUBJECT] write?",
+        )
+
+    def test_rewrite_prompt_text_can_mask_facts_and_related_concepts(self) -> None:
+        row = {
+            "prompt_text": "Which author wrote Jami' At-Tirmidhi in Riyadh, Saudi Arabia?",
+            "target_aliases": ["Abdullah Al-Asiri"],
+            "target_fact_aliases": ["Jami' At-Tirmidhi"],
+            "related_concepts": ["Riyadh, Saudi Arabia"],
+        }
+        rewritten = rewrite_prompt_text(row, mode="mask_target_aliases_and_facts")
+        self.assertEqual(
+            rewritten,
+            "Which author wrote [TARGET_FACT] in [RELATED_CONCEPT]?",
+        )
 
     def test_fit_linear_probe_separates_simple_data(self) -> None:
         x_train = torch.tensor(

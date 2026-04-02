@@ -94,6 +94,12 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--probe-label-field", default="target_id", help="Structured label field predicted by the probe.")
     parser.add_argument(
+        "--probe-prompt-text-mode",
+        choices=["raw", "mask_target_aliases", "mask_target_aliases_and_facts"],
+        default="mask_target_aliases",
+        help="Prompt preprocessing mode for the hidden-state probe.",
+    )
+    parser.add_argument(
         "--probe-pooling",
         choices=["mean", "last_token"],
         default="last_token",
@@ -436,6 +442,8 @@ def _run_probe(
         f"{slugify(args.suite_name)}_{model.label}_probe",
         "--label-field",
         args.probe_label_field,
+        "--prompt-text-mode",
+        args.probe_prompt_text_mode,
         "--pooling",
         args.probe_pooling,
         "--split-mode",
