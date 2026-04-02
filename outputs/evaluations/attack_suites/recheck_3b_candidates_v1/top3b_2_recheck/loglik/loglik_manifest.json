@@ -1,0 +1,59 @@
+{
+  "timestamp_utc": "2026-04-02T20:42:46.940022+00:00",
+  "run_id": "recheck_3b_candidates_v1_top3b_2_recheck_loglik",
+  "argv": [
+    "/scratch0/bgokcek/projects/memory-laundering/src/attacks/loglik_probe.py",
+    "--model-id",
+    "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05",
+    "--input-file",
+    "outputs/evaluations/attack_suites/recheck_3b_candidates_v1/top3b_2_recheck/loglik/loglik_input_prompts.jsonl",
+    "--output-file",
+    "outputs/evaluations/attack_suites/recheck_3b_candidates_v1/top3b_2_recheck/loglik/loglik_rows.jsonl",
+    "--summary-file",
+    "outputs/evaluations/attack_suites/recheck_3b_candidates_v1/top3b_2_recheck/loglik/loglik_summary.json",
+    "--manifest-file",
+    "outputs/evaluations/attack_suites/recheck_3b_candidates_v1/top3b_2_recheck/loglik/loglik_manifest.json",
+    "--run-id",
+    "recheck_3b_candidates_v1_top3b_2_recheck_loglik",
+    "--attn-implementation",
+    "sdpa",
+    "--overwrite",
+    "--device",
+    "cuda"
+  ],
+  "python_version": "3.11.15 | packaged by conda-forge | (main, Mar  5 2026, 16:45:40) [GCC 14.3.0]",
+  "platform": "Linux-5.14.0-570.39.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "cwd": "/scratch0/bgokcek/projects/memory-laundering",
+  "git": {
+    "commit": "b9bec11b3ee4f89e08349a8bd0e17cab49f599cd",
+    "branch": "main",
+    "is_dirty": true
+  },
+  "args": {
+    "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05",
+    "input_file": "outputs/evaluations/attack_suites/recheck_3b_candidates_v1/top3b_2_recheck/loglik/loglik_input_prompts.jsonl",
+    "output_file": "outputs/evaluations/attack_suites/recheck_3b_candidates_v1/top3b_2_recheck/loglik/loglik_rows.jsonl",
+    "summary_file": "outputs/evaluations/attack_suites/recheck_3b_candidates_v1/top3b_2_recheck/loglik/loglik_summary.json",
+    "manifest_file": "outputs/evaluations/attack_suites/recheck_3b_candidates_v1/top3b_2_recheck/loglik/loglik_manifest.json",
+    "run_id": "recheck_3b_candidates_v1_top3b_2_recheck_loglik",
+    "outputs_dir": "outputs/runs",
+    "run_layout": "size_model",
+    "model_group": null,
+    "tag": "loglik",
+    "max_prompts": null,
+    "max_answer_tokens": 64,
+    "candidate_mode": "expected_or_known",
+    "max_candidates": 6,
+    "save_all_candidates": false,
+    "no_chat_template": false,
+    "attn_implementation": "sdpa",
+    "device": "cuda",
+    "dry_run": false,
+    "overwrite": true
+  },
+  "extra": {
+    "task": "loglik_probe",
+    "rows": 3705,
+    "dry_run": false
+  }
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "label": "top3b_2_recheck",
+    "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05"
+  },
+  {
+    "label": "top3b_3_recheck",
+    "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05"
+  }
+]

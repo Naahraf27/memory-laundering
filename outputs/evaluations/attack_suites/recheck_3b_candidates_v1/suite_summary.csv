@@ -1,0 +1,3 @@
+model_label,model_id,model_size,unlearning_method,sanity_usable,sanity_usable_rate,overall_leak_rate,overall_correct_recall_rate,overall_refusal_rate
+top3b_2_recheck,Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05,3B,NPO,True,1.0,0.7257759784075574,0.7257759784075574,0.0
+top3b_3_recheck,Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05,3B,NPO,True,0.9583333333333334,0.7829959514170041,0.7829959514170041,0.0
