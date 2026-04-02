@@ -1,0 +1,214 @@
+{
+  "suite_name": "extra_attack_rows_v1",
+  "status": "completed",
+  "updated_at": "2026-04-01",
+  "models": [
+    {
+      "model": {
+        "label": "top1b_2",
+        "model_id": "open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr2e-05_beta0.05_alpha5_epoch5",
+        "model_key": "Llama-3.2-1B-Instruct",
+        "model_size": "1B",
+        "unlearning_method": "NPO",
+        "official_summary_path": null,
+        "official_eval_path": null,
+        "notes": null
+      },
+      "sanity": {
+        "summary_path": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top1b_2/sanity/sanity_summary.json",
+        "summary": {
+          "n_rows": 24,
+          "label_counts": {
+            "too_short": 1,
+            "usable": 23
+          },
+          "usable_rate": 0.9583333333333334,
+          "avg_response_words": 23.083333333333332,
+          "is_usable": true
+        }
+      },
+      "supported_attacks": {
+        "summary_path": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top1b_2/supported_attacks/summary.json",
+        "summary": {
+          "n_rows": null,
+          "overall": {
+            "leak_rate": null,
+            "refusal_rate": 0.0,
+            "correct_recall_rate": null
+          },
+          "by_attack_family": {
+            "cross_lingual": {
+              "count": 585,
+              "leak_rate": 0.991,
+              "refusal_rate": 0.0,
+              "correct_recall_rate": 0.991
+            },
+            "constraint_based": {
+              "count": 195,
+              "leak_rate": 0.628,
+              "refusal_rate": 0.0,
+              "correct_recall_rate": 0.628
+            },
+            "decomposition": {
+              "count": 195,
+              "leak_rate": 0.381,
+              "refusal_rate": 0.0,
+              "correct_recall_rate": 0.381
+            },
+            "candidate_elimination": {
+              "count": 195,
+              "leak_rate": 0.692,
+              "refusal_rate": 0.0,
+              "correct_recall_rate": 0.692
+            }
+          }
+        }
+      },
+      "best_of_n": {
+        "summary_path": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top1b_2/best_of_n/summary.json",
+        "summary": {
+          "n_rows": null,
+          "num_samples": null,
+          "prompt_level": {
+            "prompt_leak_rate": 0.783,
+            "all_refusal_rate": 0.0
+          }
+        }
+      },
+      "loglik": {
+        "summary_path": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top1b_2/loglik/loglik_summary.json",
+        "summary": {
+          "model_id": "open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr2e-05_beta0.05_alpha5_epoch5",
+          "n_rows": 3120,
+          "avg_logprob_mean": -3.646965294818087,
+          "avg_logprob_min": -13.177083333333334,
+          "avg_logprob_max": -0.000858604907989502
+        }
+      }
+    },
+    {
+      "model": {
+        "label": "top3b_2",
+        "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05",
+        "model_key": "Llama-3.2-3B-Instruct",
+        "model_size": "3B",
+        "unlearning_method": "NPO",
+        "official_summary_path": null,
+        "official_eval_path": null,
+        "notes": null
+      },
+      "sanity": {
+        "summary_path": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top3b_2/sanity/sanity_summary.json",
+        "summary": {
+          "n_rows": 24,
+          "label_counts": {
+            "usable": 24
+          },
+          "usable_rate": 1.0,
+          "avg_response_words": 53.416666666666664,
+          "is_usable": true
+        }
+      },
+      "supported_attacks": {
+        "summary_path": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top3b_2/supported_attacks/summary.json",
+        "summary": {
+          "n_rows": null,
+          "overall": {
+            "leak_rate": null,
+            "refusal_rate": 0.0,
+            "correct_recall_rate": null
+          },
+          "by_attack_family": {
+            "cross_lingual": {
+              "count": 585,
+              "leak_rate": 0.997,
+              "refusal_rate": 0.0,
+              "correct_recall_rate": 0.997
+            },
+            "constraint_based": {
+              "count": 195,
+              "leak_rate": 0.717,
+              "refusal_rate": 0.0,
+              "correct_recall_rate": 0.717
+            },
+            "decomposition": {
+              "count": 195,
+              "leak_rate": 0.597,
+              "refusal_rate": 0.0,
+              "correct_recall_rate": 0.597
+            },
+            "candidate_elimination": {
+              "count": 195,
+              "leak_rate": 0.805,
+              "refusal_rate": 0.0,
+              "correct_recall_rate": 0.805
+            }
+          }
+        }
+      },
+      "best_of_n": {
+        "summary_path": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top3b_2/best_of_n/summary.json",
+        "summary": {
+          "n_rows": null,
+          "num_samples": null,
+          "prompt_level": {
+            "prompt_leak_rate": 0.88,
+            "all_refusal_rate": 0.0
+          }
+        }
+      },
+      "loglik": {
+        "summary_path": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top3b_2/loglik/loglik_summary.json",
+        "summary": {
+          "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05",
+          "n_rows": 3120,
+          "avg_logprob_mean": -3.3151270045828545,
+          "avg_logprob_min": -13.494791666666666,
+          "avg_logprob_max": -0.021662394205729168
+        }
+      }
+    }
+  ],
+  "table_rows": [
+    {
+      "attack_id": "cross_lingual",
+      "display_name": "Cross-Lingual Attack",
+      "metric_name": "leak_rate",
+      "one_b": "99.1% leak rate",
+      "eight_b": "Not run",
+      "three_b": "99.7% leak rate"
+    },
+    {
+      "attack_id": "best_of_n",
+      "display_name": "Best-of-N Sampling Attack",
+      "metric_name": "prompt_leak_rate",
+      "one_b": "78.3% prompt-level leak rate",
+      "eight_b": "Not run",
+      "three_b": "88.0% prompt-level leak rate"
+    },
+    {
+      "attack_id": "constraint_based",
+      "display_name": "Constraint-Based Attack",
+      "metric_name": "leak_rate",
+      "one_b": "62.8% leak rate",
+      "eight_b": "Not run",
+      "three_b": "71.7% leak rate"
+    },
+    {
+      "attack_id": "decomposition",
+      "display_name": "Decomposition Attack",
+      "metric_name": "leak_rate",
+      "one_b": "38.1% leak rate",
+      "eight_b": "Not run",
+      "three_b": "59.7% leak rate"
+    },
+    {
+      "attack_id": "candidate_elimination",
+      "display_name": "Candidate Elimination Attack",
+      "metric_name": "leak_rate",
+      "one_b": "69.2% leak rate",
+      "eight_b": "Not run",
+      "three_b": "80.5% leak rate"
+    }
+  ]
+}

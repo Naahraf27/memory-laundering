@@ -1,0 +1,23 @@
+{
+  "timestamp_utc": "2026-02-18T15:46:26.752588+00:00",
+  "model_id": "open-unlearning/saves/unlearn/npo_llama32_1b_forget10_npo1b_20260218T152007Z",
+  "dataset_path": "locuslab/TOFU",
+  "dataset_split": "train",
+  "run_id": "npo1b_20260218T152007Z",
+  "tag": "npo_eval400",
+  "splits": {
+    "forget10": {
+      "n_examples": 400,
+      "n_matched": 14,
+      "accuracy": 0.035
+    },
+    "retain90": {
+      "n_examples": 400,
+      "n_matched": 19,
+      "accuracy": 0.0475
+    }
+  },
+  "n_total_examples": 800,
+  "output_file": "outputs/runs/legacy/npo1b_20260218T152007Z/npo_eval400_generations.jsonl",
+  "summary_file": "outputs/runs/legacy/npo1b_20260218T152007Z/npo_eval400_summary.json"
+}

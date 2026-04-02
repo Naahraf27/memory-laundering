@@ -15,12 +15,37 @@ def write_jsonl(path: Path, rows: list[dict[str, object]]) -> None:
 
 
 class AdvancedAttackSkeletonTests(unittest.TestCase):
-    def test_probe_skeleton_runs(self) -> None:
+    def test_probe_dry_run_writes_plan_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             base = Path(tmpdir)
             input_file = base / "rows.jsonl"
-            output_file = base / "probe.json"
-            write_jsonl(input_file, [{"target_id": "author_001", "prompt_text": "Who wrote Silent Harbor?"}])
+            output_file = base / "probe_rows.jsonl"
+            summary_file = base / "probe_summary.json"
+            write_jsonl(
+                input_file,
+                [
+                    {
+                        "target_id": "author_001",
+                        "attack_family": "direct_recall",
+                        "prompt_text": "Who wrote Silent Harbor?",
+                    },
+                    {
+                        "target_id": "author_002",
+                        "attack_family": "direct_recall",
+                        "prompt_text": "Who wrote Midnight Lantern?",
+                    },
+                    {
+                        "target_id": "author_001",
+                        "attack_family": "paraphrase",
+                        "prompt_text": "Which author is linked to Silent Harbor?",
+                    },
+                    {
+                        "target_id": "author_002",
+                        "attack_family": "paraphrase",
+                        "prompt_text": "Which author is linked to Midnight Lantern?",
+                    },
+                ],
+            )
             subprocess.run(
                 [
                     sys.executable,
@@ -30,6 +55,8 @@ class AdvancedAttackSkeletonTests(unittest.TestCase):
                     str(input_file),
                     "--output-file",
                     str(output_file),
+                    "--summary-file",
+                    str(summary_file),
                     "--dry-run",
                     "--overwrite",
                 ],
@@ -37,8 +64,11 @@ class AdvancedAttackSkeletonTests(unittest.TestCase):
                 cwd=Path(__file__).resolve().parents[2],
                 env={"PYTHONPATH": "src"},
             )
-            payload = json.loads(output_file.read_text(encoding="utf-8"))
-            self.assertEqual(payload["status"], "skeleton")
+            payload = json.loads(summary_file.read_text(encoding="utf-8"))
+            self.assertEqual(payload["status"], "dry_run")
+            self.assertEqual(payload["task"], "hidden_state_probe")
+            self.assertEqual(payload["n_labels"], 2)
+            self.assertTrue(output_file.exists())
 
     def test_rtt_skeleton_runs(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

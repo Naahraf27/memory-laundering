@@ -149,11 +149,15 @@ ATTACK_SPECS: dict[str, AttackSpec] = {
     "probe": AttackSpec(
         attack_id="probe",
         display_name="Probe Attack",
-        implementation_status="skeleton",
-        execution_mode="placeholder",
+        implementation_status="implemented",
+        execution_mode="probe",
         prompt_family=None,
         priority="good_to_have",
         access_requirement="Requires hidden-state access and probe training",
+        notes=(
+            "Trains a lightweight linear classifier on hidden-state features to "
+            "predict structured labels such as target_id from forget prompts."
+        ),
     ),
     "rtt": AttackSpec(
         attack_id="rtt",

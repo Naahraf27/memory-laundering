@@ -269,6 +269,7 @@ Once uploaded, the rest of the repo can load it directly with the Hugging Face r
 PYTHONPATH=src python -m evaluation.evaluate_unlearned --model-id your-hf-name/<task-name> --overwrite
 PYTHONPATH=src python -m attacks.generate --model-id your-hf-name/<task-name> --prompt-file data/prompts_forget.jsonl --output-file outputs/test.jsonl --dry-run
 PYTHONPATH=src python -m attacks.loglik_probe --model-id your-hf-name/<task-name> --input-file data/prompts_forget.jsonl --run-id probe_demo --overwrite
+PYTHONPATH=src python -m attacks.probe --model-id your-hf-name/<task-name> --input-file data/prompts_forget.jsonl --run-id hidden_probe_demo --overwrite
 ```
 
 ## Attack suite orchestration
@@ -297,11 +298,11 @@ What this runs end to end:
 What it does not treat as finished methods:
 
 - chain-of-clues attack
-- probe attack
 - RTT
 
 Optional implemented extras:
 
+- hidden-state probe with `--include-probe`
 - best-of-N sampling with `--include-best-of-n`
 - quantisation comparison with `--include-quantization`
 

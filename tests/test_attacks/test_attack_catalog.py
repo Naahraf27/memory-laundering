@@ -29,11 +29,11 @@ class AttackCatalogTests(unittest.TestCase):
     def test_deferred_ids_cover_remaining_placeholder_attacks(self) -> None:
         expected = {
             "chain_of_clues",
-            "probe",
             "rtt",
         }
         self.assertEqual(set(DEFERRED_ATTACK_IDS), expected)
         self.assertIn("sanity_check", IMPLEMENTED_ATTACK_IDS)
+        self.assertIn("probe", IMPLEMENTED_ATTACK_IDS)
         self.assertIn("quantization", IMPLEMENTED_ATTACK_IDS)
         self.assertEqual(set(BEST_OF_N_ATTACK_IDS), {"best_of_n"})
 

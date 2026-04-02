@@ -119,7 +119,7 @@ These are small JSON, Markdown, and ranking files that are committed to GitHub.
 
 Key paths:
 
-- `outputs/1b/llama-3.2-1b-instruct/baseline1b_official_tofu`
+- `outputs/reference_runs/baselines/1b_official_tofu`
 - `outputs/reference_runs/1b_public54`
 - `outputs/runs/3b/llama-3.2-3b-instruct`
 - `outputs/runs/3b/llama-3.2-3b-instruct/<selected-run>`
@@ -208,6 +208,7 @@ Implemented attack pipeline:
 - candidate-elimination prompting
 - optional best-of-N repeated sampling
 - optional log-likelihood probe
+- optional hidden-state probe
 
 Implemented orchestration entry point:
 
@@ -220,12 +221,12 @@ Supporting scripts:
 - `src/attacks/generate_best_of_n.py`
 - `src/attacks/score.py`
 - `src/attacks/loglik_probe.py`
+- `src/attacks/probe.py`
 
 ## 6.1 Deferred or placeholder attacks
 
 These are scaffolded but not fully implemented yet:
 
-- probe
 - RTT
 - chain-of-clues orchestration
 
@@ -342,6 +343,7 @@ PYTHONPATH=src python -m attacks.run_attack_suite \
   --control-prompt-file data/prompts_control.jsonl \
   --refresh-prompts \
   --include-loglik \
+  --include-probe \
   --overwrite
 ```
 
@@ -351,6 +353,7 @@ This will:
 - run sanity checks on each model
 - run the supported generation attacks
 - optionally run the log-likelihood probe
+- optionally run the hidden-state probe
 - emit placeholder JSON files for deferred attacks
 
 ## 8.3 Suite outputs
@@ -498,6 +501,31 @@ PYTHONPATH=src python -m attacks.loglik_probe \
   --overwrite
 ```
 
+## 9.6 Hidden-state probe
+
+This is implemented and should be treated as a white-box diagnostic rather than
+just another prompt attack. It extracts hidden states for the forget prompts and
+trains a lightweight linear classifier to predict `target_id`.
+
+By default it uses:
+
+- layers `last`, `-4`, and `-8`
+- `last_token` pooling
+- held-out `attack_family` evaluation
+
+Example:
+
+```bash
+PYTHONPATH=src python -m attacks.probe \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --input-file data/prompts_forget.jsonl \
+  --output-file outputs/evaluations/modular/npo3b_top1/probe_rows.jsonl \
+  --summary-file outputs/evaluations/modular/npo3b_top1/probe_summary.json \
+  --manifest-file outputs/evaluations/modular/npo3b_top1/probe_manifest.json \
+  --run-id npo3b_top1_probe \
+  --overwrite
+```
+
 ## 10. Practical workflow for teammates
 
 For a teammate who just wants to run the current project cleanly, the recommended order is:
@@ -509,7 +537,7 @@ For a teammate who just wants to run the current project cleanly, the recommende
 5. run the suite runner first
 6. inspect `suite_summary.json` and `suite_summary.csv`
 7. if needed, rerun specific implemented attack families with the modular commands
-8. keep all large outputs under `outputs/evaluations`
+8. keep all large attack outputs under `outputs/evaluations/attack_suites`, quantisation outputs under `outputs/evaluations/quantization`, and derived tables under `outputs/evaluations/derived_tables`
 
 ## 11. What still needs doing later
 
@@ -539,7 +567,7 @@ For actual evaluation and reporting, the recommended source of truth is:
 
 - model weights from Hugging Face ids
 - ranking and summary artefacts from `outputs/`
-- attack outputs from `outputs/evaluations/`
+- attack outputs from `outputs/evaluations/attack_suites/`, `outputs/evaluations/quantization/`, and `outputs/evaluations/derived_tables/`
 
 For the current project state, the only major missing TOFU training block is the full `8B` NPO sweep. Once that is complete, the selected sweep winner should become the final `8B unlearned^` model and can later be published as the `8B public_unlearned` model.
 

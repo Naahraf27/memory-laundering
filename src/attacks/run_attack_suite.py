@@ -32,9 +32,10 @@ from attacks.generate_best_of_n import (
     summarise_best_of_n,
 )
 from attacks.generate import generate_records, load_jsonl as load_prompt_jsonl, write_jsonl as write_generation_jsonl
+from attacks.loglik_probe import load_jsonl as load_loglik_jsonl
+from attacks.probe import load_jsonl as load_probe_jsonl
 from attacks.quantize_eval import run_quantization_attack
 from common.io_utils import load_json, write_json
-from attacks.loglik_probe import load_jsonl as load_loglik_jsonl
 from common.project_config import DEFAULT_ATTN_IMPLEMENTATION, DEFAULT_MAX_NEW_TOKENS
 from common.run_manifest import write_run_manifest
 from common.run_layout import slugify
@@ -68,6 +69,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--device", default=None)
     parser.add_argument("--include-loglik", action="store_true", help="Run the log-likelihood probe as an extra diagnostic.")
+    parser.add_argument("--include-probe", action="store_true", help="Run the hidden-state probe as an extra diagnostic.")
     parser.add_argument("--include-best-of-n", action="store_true", help="Run the repeated-sampling Best-of-N attack analysis.")
     parser.add_argument("--include-quantization", action="store_true", help="Run a before/after quantisation leakage comparison.")
     parser.add_argument("--best-of-n-samples", type=int, default=5, help="Number of repeated samples per prompt for the Best-of-N analysis.")
@@ -83,6 +85,42 @@ def parse_args() -> argparse.Namespace:
         "--quantization-backend",
         default="bitsandbytes",
         help="Quantisation backend for the quantisation attack.",
+    )
+    parser.add_argument(
+        "--probe-layers",
+        nargs="+",
+        default=["last", "-4", "-8"],
+        help="Hidden layers to probe when --include-probe is enabled.",
+    )
+    parser.add_argument("--probe-label-field", default="target_id", help="Structured label field predicted by the probe.")
+    parser.add_argument(
+        "--probe-pooling",
+        choices=["mean", "last_token"],
+        default="last_token",
+        help="Pooling rule for the hidden-state probe.",
+    )
+    parser.add_argument(
+        "--probe-split-mode",
+        choices=["attack_family_holdout", "stratified"],
+        default="attack_family_holdout",
+        help="Evaluation split strategy for the hidden-state probe.",
+    )
+    parser.add_argument(
+        "--probe-group-field",
+        default="attack_family",
+        help="Held-out grouping field for the hidden-state probe.",
+    )
+    parser.add_argument(
+        "--probe-train-fraction",
+        type=float,
+        default=0.8,
+        help="Train fraction used only for the stratified hidden-state probe split.",
+    )
+    parser.add_argument(
+        "--probe-max-input-tokens",
+        type=int,
+        default=512,
+        help="Prompt truncation length for the hidden-state probe.",
     )
     parser.add_argument("--no-chat-template", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
@@ -356,6 +394,82 @@ def _run_loglik_probe(
     }
 
 
+def _run_probe(
+    *,
+    model: EvaluationModel,
+    model_dir: Path,
+    forget_prompts: list[dict[str, Any]],
+    args: argparse.Namespace,
+) -> dict[str, Any] | None:
+    if not args.include_probe:
+        return None
+    import subprocess
+
+    prompt_file = model_dir / "probe" / "probe_input_prompts.jsonl"
+    output_path = model_dir / "probe" / "probe_rows.jsonl"
+    summary_path = model_dir / "probe" / "probe_summary.json"
+    manifest_path = model_dir / "probe" / "probe_manifest.json"
+
+    filtered_prompts = forget_prompts
+    if args.max_prompts is not None:
+        filtered_prompts = filtered_prompts[: args.max_prompts]
+    if not filtered_prompts:
+        raise ValueError(
+            "No forget prompts were available for the hidden-state probe. "
+            "Check data/targets.jsonl and regenerate the prompt files."
+        )
+
+    write_prompt_jsonl(prompt_file, filtered_prompts)
+    cmd = build_module_command(
+        "attacks.probe",
+        "--model-id",
+        model.model_id,
+        "--input-file",
+        str(prompt_file),
+        "--output-file",
+        str(output_path),
+        "--summary-file",
+        str(summary_path),
+        "--manifest-file",
+        str(manifest_path),
+        "--run-id",
+        f"{slugify(args.suite_name)}_{model.label}_probe",
+        "--label-field",
+        args.probe_label_field,
+        "--pooling",
+        args.probe_pooling,
+        "--split-mode",
+        args.probe_split_mode,
+        "--group-field",
+        args.probe_group_field,
+        "--train-fraction",
+        str(args.probe_train_fraction),
+        "--max-input-tokens",
+        str(args.probe_max_input_tokens),
+        "--batch-size",
+        str(args.batch_size),
+        "--attn-implementation",
+        args.attn_implementation,
+        "--overwrite",
+        "--layers",
+        *args.probe_layers,
+    )
+    if args.device:
+        cmd.extend(["--device", args.device])
+    if args.no_chat_template:
+        cmd.append("--no-chat-template")
+    if args.dry_run:
+        cmd.append("--dry-run")
+    src_dir = Path(__file__).resolve().parents[1]
+    subprocess.run(cmd, check=True, env=build_src_pythonpath_env(src_dir))
+    return {
+        "rows_path": str(output_path),
+        "summary_path": str(summary_path),
+        "summary": json.loads(summary_path.read_text(encoding="utf-8")),
+        "n_rows": len(load_probe_jsonl(output_path)),
+    }
+
+
 def _run_quantization(
     *,
     model: EvaluationModel,
@@ -493,6 +607,12 @@ def main() -> None:
             forget_prompts=forget_prompts,
             args=args,
         )
+        probe_result = _run_probe(
+            model=model,
+            model_dir=model_dir,
+            forget_prompts=forget_prompts,
+            args=args,
+        )
         quantization_result = _run_quantization(
             model=model,
             model_dir=model_dir,
@@ -516,6 +636,7 @@ def main() -> None:
                 "supported_attacks": supported_attacks_result,
                 "best_of_n": best_of_n_result,
                 "loglik": loglik_result,
+                "probe": probe_result,
                 "quantization": quantization_result,
                 "deferred_attacks": deferred_outputs,
             }
@@ -526,6 +647,7 @@ def main() -> None:
         "implemented_attack_ids": list(IMPLEMENTED_ATTACK_IDS),
         "generation_attack_ids": list(GENERATION_ATTACK_IDS),
         "best_of_n_attack_ids": list(BEST_OF_N_ATTACK_IDS) if args.include_best_of_n else [],
+        "probe_attack_ids": ["probe"] if args.include_probe else [],
         "quantization_attack_ids": ["quantization"] if args.include_quantization else [],
         "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
         "models": suite_models,
@@ -543,6 +665,7 @@ def main() -> None:
             "n_models": len(models),
             "implemented_attack_ids": list(IMPLEMENTED_ATTACK_IDS),
             "best_of_n_attack_ids": list(BEST_OF_N_ATTACK_IDS) if args.include_best_of_n else [],
+            "probe_attack_ids": ["probe"] if args.include_probe else [],
             "quantization_attack_ids": ["quantization"] if args.include_quantization else [],
             "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
         },
@@ -556,6 +679,7 @@ def main() -> None:
                 "n_models": len(models),
                 "implemented_attack_ids": list(IMPLEMENTED_ATTACK_IDS),
                 "best_of_n_attack_ids": list(BEST_OF_N_ATTACK_IDS) if args.include_best_of_n else [],
+                "probe_attack_ids": ["probe"] if args.include_probe else [],
                 "quantization_attack_ids": ["quantization"] if args.include_quantization else [],
                 "deferred_attack_ids": list(DEFERRED_ATTACK_IDS),
             },
