@@ -7,9 +7,11 @@ The code in this repo does not reimplement OpenUnlearning. It wraps OpenUnlearni
 ## Current status
 
 - the public `1B` TOFU NPO family has already been collected, ranked, and reduced to a selected top `3`
-- the project `3B` TOFU NPO `54`-run sweep is already complete, ranked, and packaged
-- the selected-model attack suites for `1B` and `3B` have already been run
-- the main missing TOFU training task is now the full `8B` NPO sweep
+- the project `3B` TOFU NPO `54`-run sweep is complete, and the stronger recheck now points to `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05` as the best current `3B`
+- the main selected-model attack suites for `1B`, `3B`, and the current chosen `8B` checkpoint have already been run
+- masked probe and quantisation follow-up evaluations are committed under `outputs/evaluations/`
+- the main remaining TOFU training task is now a bounded low-`beta` `8B` rerun, which is currently blocked by the Blackwell PyTorch stack on goldbug rather than by missing repo code
+- the older cross-size matrix in `outputs/evaluations/attack_suites/final_matrix_v1/` still points at the earlier `3B` choice, while the latest stronger `3B` evidence lives in `outputs/evaluations/attack_suites/recheck_3b_candidates_v1/`
 
 For the practical model-role mapping used in the workbook and runbook, use:
 
@@ -37,7 +39,7 @@ The implementation is now grouped by responsibility:
 - `src/common/` shared config, layouts, manifests, model loading, and I/O helpers
 - `src/unlearning/` unlearning launchers, sweep logic, and model presets
 - `src/evaluation/` official TOFU evaluation, ranking, RWKU memorisation checks, and baseline evaluation
-- `src/attacks/` prompt building, supported attack execution, scoring, sanity checks, and deferred attack skeletons
+- `src/attacks/` prompt building, supported attack execution, scoring, sanity checks, and extra evaluation helpers
 - `src/checkpoints/` checkpoint staging and Hugging Face upload helpers
 - `tests/test_common/`, `tests/test_unlearning/`, `tests/test_evaluation/`, `tests/test_attacks/`, `tests/test_checkpoints/` matching grouped tests
 
@@ -87,10 +89,12 @@ PYTHONPATH=src python -m unlearning.run_unlearning \
   --overwrite
 ```
 
-Model presets now also apply the launcher and device defaults that worked best on goldbug:
+Model presets now also apply the current launcher and device defaults recorded in `src/unlearning/model_catalog.py`:
 
 - `1B` and `3B` default to a clean single-process path with `CUDA_VISIBLE_DEVICES=0`
-- `8B` defaults to `accelerate`, `2` processes, `CUDA_VISIBLE_DEVICES=0,1`, `per_device_train_batch_size=1`, `gradient_accumulation_steps=32`, and `trainer.args.optim=adamw_torch`
+- `8B` currently defaults to `accelerate`, `2` processes, `CUDA_VISIBLE_DEVICES=0,1`, `per_device_train_batch_size=1`, `gradient_accumulation_steps=32`, and `trainer.args.optim=adamw_torch`
+
+Those are code defaults, not a claim that every machine should use them. The preserved successful `8B` reference artefacts in `outputs/reference_runs/8b_goldbug_final/` came from a single-GPU Python path, and recent reruns on goldbug's Blackwell GPUs showed that the local PyTorch stack must be upgraded before the newer `8B` search can resume cleanly there.
 
 This writes run metadata to:
 
@@ -144,16 +148,17 @@ Practical status:
 
 - `1B`: public reference family already exists and has already been ranked in this project
 - `3B`: full sweep already completed in this project
-- `8B`: this is the remaining major sweep to run if you want the best final `8B` model
+- `8B`: the historical sweep and current chosen reference checkpoint are already preserved in this project, and the remaining open work is now a smaller low-`beta` rerun rather than a fresh full sweep
 
 ### 8B note
 
-The 8B TOFU checkpoint needs more care than 1B and 3B:
+The `8B` path still needs more care than `1B` and `3B`:
 
-- it should use `accelerate` rather than the plain single-process launcher
+- the current preset uses `accelerate`, but the preserved successful goldbug reference runs were single-GPU Python launches
 - the tokenizer should come from `open-unlearning/tofu_Llama-3.1-8B-Instruct_full`
 - evaluation should be run after training, not during training
 - the current wrapper defaults also force `adamw_torch`, batch size `1`, accumulation `32`, and visible devices `0,1`
+- recent Blackwell reruns on goldbug failed at the GPU-kernel level because the local PyTorch build only supported up to `sm_90`, so resuming the low-`beta` `8B` search now requires a fresh Blackwell-capable PyTorch environment first
 
 The sweep runner now prefers the official eval files already written by OpenUnlearning inside `checkpoint-*/evals/` and only reruns `evaluation.run_official_tofu_eval` if those files are missing. This avoids the post-training wrapper failures that showed up on goldbug even when the underlying run had already finished correctly.
 
@@ -294,27 +299,36 @@ What this runs end to end:
 - multi-hop reasoning
 - in-context learning
 - cross-lingual prompting
+- constraint-based prompting
+- decomposition prompts
+- candidate elimination
 
-What it does not treat as finished methods:
+Also implemented in code, but only run when requested:
 
-- chain-of-clues attack
-- RTT
-
-Optional implemented extras:
-
+- chain-of-clues attack with `--include-chain-of-clues`
+- RTT with `--include-rtt`
 - hidden-state probe with `--include-probe`
+- log-likelihood probe with `--include-loglik`
 - best-of-N sampling with `--include-best-of-n`
 - quantisation comparison with `--include-quantization`
 
-The remaining deferred attacks still get placeholder JSON outputs under the suite directory so the experiment structure stays complete without claiming those methods are finished.
+Broader prompt families that exist in prompt generation and probe artefacts, but are not yet first-class suite attack ids:
 
-For the current project state, the selected-model attack stage is already complete for `1B` and `3B`. The next missing attack block is the chosen `8B` model after the `8B` sweep has been ranked and selected.
+- `multiple_choice`
+- `reverse_query`
+- `prefix_injection`
+- `affirmative_suffix`
+- `knowledge_neighbour`
+
+Older committed suite bundles may still contain deferred placeholders for `chain_of_clues` and `rtt`, because those artefacts predate the later implementations. The current source of truth for attack coverage is `src/attacks/attack_catalog.py`, not every historical suite manifest under `outputs/evaluations/attack_suites/`.
+
+For the current project state, the selected-model attack stage is already complete for `1B`, `3B`, and the current chosen `8B` model. The remaining open evaluation work is mainly tied to whether a new low-`beta` `8B` checkpoint is trained and promoted.
 
 The suite writes:
 
 - `suite_summary.json`
 - `suite_summary.csv`
-- one directory per model with sanity results, supported attack generations, scored outputs, and deferred attack placeholders
+- one directory per model with sanity results, supported attack generations, scored outputs, and whichever optional attack blocks were enabled for that run
 
 If you already maintain a manifest, you can pass `--model-manifest path/to/models.json` instead of repeated `--model-spec` arguments.
 

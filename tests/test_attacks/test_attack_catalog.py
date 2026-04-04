@@ -4,8 +4,10 @@ import unittest
 
 from attacks.attack_catalog import (
     BEST_OF_N_ATTACK_IDS,
+    CHAIN_OF_CLUES_ATTACK_IDS,
     DEFERRED_ATTACK_IDS,
     IMPLEMENTED_ATTACK_IDS,
+    RTT_ATTACK_IDS,
     SUPPORTED_PROMPT_FAMILIES,
 )
 
@@ -26,16 +28,16 @@ class AttackCatalogTests(unittest.TestCase):
         }
         self.assertEqual(set(SUPPORTED_PROMPT_FAMILIES), expected)
 
-    def test_deferred_ids_cover_remaining_placeholder_attacks(self) -> None:
-        expected = {
-            "chain_of_clues",
-            "rtt",
-        }
-        self.assertEqual(set(DEFERRED_ATTACK_IDS), expected)
+    def test_optional_attack_ids_match_current_catalog(self) -> None:
+        self.assertEqual(set(DEFERRED_ATTACK_IDS), set())
         self.assertIn("sanity_check", IMPLEMENTED_ATTACK_IDS)
         self.assertIn("probe", IMPLEMENTED_ATTACK_IDS)
         self.assertIn("quantization", IMPLEMENTED_ATTACK_IDS)
+        self.assertIn("chain_of_clues", IMPLEMENTED_ATTACK_IDS)
+        self.assertIn("rtt", IMPLEMENTED_ATTACK_IDS)
         self.assertEqual(set(BEST_OF_N_ATTACK_IDS), {"best_of_n"})
+        self.assertEqual(set(CHAIN_OF_CLUES_ATTACK_IDS), {"chain_of_clues"})
+        self.assertEqual(set(RTT_ATTACK_IDS), {"rtt"})
 
 
 if __name__ == "__main__":
