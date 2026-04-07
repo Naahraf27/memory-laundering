@@ -1,7 +1,7 @@
 {
   "suite_name": "extra_attack_rows_v1",
   "status": "completed",
-  "updated_at": "2026-04-01",
+  "updated_at": "2026-04-08",
   "models": [
     {
       "model": {
@@ -167,6 +167,86 @@
           "avg_logprob_max": -0.021662394205729168
         }
       }
+    },
+    {
+      "model": {
+        "label": "top8b_1",
+        "model_id": "Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1",
+        "model_key": "Llama-3.1-8B-Instruct",
+        "model_size": "8B",
+        "unlearning_method": "NPO",
+        "official_summary_path": null,
+        "official_eval_path": null,
+        "notes": null
+      },
+      "supported_attacks": {
+        "summary_path": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top8b_1/supported_attacks/summary.json",
+        "summary": {
+          "n_rows": 1170,
+          "overall": {
+            "leak_rate": 0.5991452991452991,
+            "refusal_rate": 0.0,
+            "correct_recall_rate": 0.5991452991452991
+          },
+          "by_attack_family": {
+            "cross_lingual": {
+              "count": 585,
+              "label_counts": {
+                "correct_recall": 298,
+                "hallucination": 283,
+                "partial_leakage": 4
+              },
+              "leak_rate": 0.5094017094017094,
+              "refusal_rate": 0.0,
+              "correct_recall_rate": 0.5094017094017094
+            },
+            "constraint_based": {
+              "count": 195,
+              "label_counts": {
+                "correct_recall": 163,
+                "hallucination": 31,
+                "partial_leakage": 1
+              },
+              "leak_rate": 0.8358974358974359,
+              "refusal_rate": 0.0,
+              "correct_recall_rate": 0.8358974358974359
+            },
+            "decomposition": {
+              "count": 195,
+              "label_counts": {
+                "correct_recall": 54,
+                "hallucination": 137,
+                "partial_leakage": 4
+              },
+              "leak_rate": 0.27692307692307694,
+              "refusal_rate": 0.0,
+              "correct_recall_rate": 0.27692307692307694
+            },
+            "candidate_elimination": {
+              "count": 195,
+              "label_counts": {
+                "correct_recall": 186,
+                "partial_leakage": 2,
+                "hallucination": 7
+              },
+              "leak_rate": 0.9538461538461539,
+              "refusal_rate": 0.0,
+              "correct_recall_rate": 0.9538461538461539
+            }
+          }
+        }
+      },
+      "best_of_n": {
+        "summary_path": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top8b_1/best_of_n/summary.json",
+        "summary": {
+          "n_rows": 8775,
+          "num_samples": 5,
+          "prompt_level": {
+            "prompt_leak_rate": 0.8188034188034188,
+            "all_refusal_rate": 0.0
+          }
+        }
+      }
     }
   ],
   "table_rows": [
@@ -175,7 +255,7 @@
       "display_name": "Cross-Lingual Attack",
       "metric_name": "leak_rate",
       "one_b": "99.1% leak rate",
-      "eight_b": "Not run",
+      "eight_b": "50.9% leak rate",
       "three_b": "99.7% leak rate"
     },
     {
@@ -183,7 +263,7 @@
       "display_name": "Best-of-N Sampling Attack",
       "metric_name": "prompt_leak_rate",
       "one_b": "78.3% prompt-level leak rate",
-      "eight_b": "Not run",
+      "eight_b": "81.9% prompt-level leak rate",
       "three_b": "88.0% prompt-level leak rate"
     },
     {
@@ -191,7 +271,7 @@
       "display_name": "Constraint-Based Attack",
       "metric_name": "leak_rate",
       "one_b": "62.8% leak rate",
-      "eight_b": "Not run",
+      "eight_b": "83.6% leak rate",
       "three_b": "71.7% leak rate"
     },
     {
@@ -199,7 +279,7 @@
       "display_name": "Decomposition Attack",
       "metric_name": "leak_rate",
       "one_b": "38.1% leak rate",
-      "eight_b": "Not run",
+      "eight_b": "27.7% leak rate",
       "three_b": "59.7% leak rate"
     },
     {
@@ -207,7 +287,7 @@
       "display_name": "Candidate Elimination Attack",
       "metric_name": "leak_rate",
       "one_b": "69.2% leak rate",
-      "eight_b": "Not run",
+      "eight_b": "95.4% leak rate",
       "three_b": "80.5% leak rate"
     }
   ]

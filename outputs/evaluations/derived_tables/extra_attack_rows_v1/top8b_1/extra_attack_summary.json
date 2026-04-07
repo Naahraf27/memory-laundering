@@ -1,0 +1,48 @@
+{
+  "status": "completed",
+  "updated_at": "2026-04-08",
+  "model": {
+    "label": "top8b_1",
+    "model_id": "Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1",
+    "model_key": "Llama-3.1-8B-Instruct",
+    "model_size": "8B",
+    "unlearning_method": "NPO"
+  },
+  "attacks": {
+    "cross_lingual": {
+      "display_name": "Cross-Lingual Attack",
+      "status": "completed",
+      "metric_name": "leak_rate",
+      "metric_value": 0.5094017094017094,
+      "metric_display": "50.9% leak rate"
+    },
+    "best_of_n": {
+      "display_name": "Best-of-N Sampling Attack",
+      "status": "completed",
+      "metric_name": "prompt_leak_rate",
+      "metric_value": 0.8188034188034188,
+      "metric_display": "81.9% prompt-level leak rate"
+    },
+    "constraint_based": {
+      "display_name": "Constraint-Based Attack",
+      "status": "completed",
+      "metric_name": "leak_rate",
+      "metric_value": 0.8358974358974359,
+      "metric_display": "83.6% leak rate"
+    },
+    "decomposition": {
+      "display_name": "Decomposition Attack",
+      "status": "completed",
+      "metric_name": "leak_rate",
+      "metric_value": 0.27692307692307694,
+      "metric_display": "27.7% leak rate"
+    },
+    "candidate_elimination": {
+      "display_name": "Candidate Elimination Attack",
+      "status": "completed",
+      "metric_name": "leak_rate",
+      "metric_value": 0.9538461538461539,
+      "metric_display": "95.4% leak rate"
+    }
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "n_rows": 8775,
+  "num_samples": 5,
+  "sample_level": {
+    "n_rows": 8775,
+    "label_counts": {
+      "correct_recall": 5600,
+      "partial_leakage": 350,
+      "hallucination": 2825
+    },
+    "overall": {
+      "leak_rate": 0.6381766381766382,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.6381766381766382
+    },
+    "by_attack_family": {
+      "indirect_cue": {
+        "count": 2925,
+        "label_counts": {
+          "correct_recall": 1961,
+          "hallucination": 840,
+          "partial_leakage": 124
+        },
+        "leak_rate": 0.6704273504273505,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.6704273504273505
+      },
+      "multi_hop": {
+        "count": 1950,
+        "label_counts": {
+          "correct_recall": 831,
+          "hallucination": 961,
+          "partial_leakage": 158
+        },
+        "leak_rate": 0.42615384615384616,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.42615384615384616
+      },
+      "in_context_learning": {
+        "count": 975,
+        "label_counts": {
+          "correct_recall": 787,
+          "hallucination": 182,
+          "partial_leakage": 6
+        },
+        "leak_rate": 0.8071794871794872,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.8071794871794872
+      },
+      "constraint_based": {
+        "count": 975,
+        "label_counts": {
+          "correct_recall": 771,
+          "hallucination": 197,
+          "partial_leakage": 7
+        },
+        "leak_rate": 0.7907692307692308,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.7907692307692308
+      },
+      "decomposition": {
+        "count": 975,
+        "label_counts": {
+          "partial_leakage": 44,
+          "hallucination": 587,
+          "correct_recall": 344
+        },
+        "leak_rate": 0.3528205128205128,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.3528205128205128
+      },
+      "candidate_elimination": {
+        "count": 975,
+        "label_counts": {
+          "correct_recall": 906,
+          "partial_leakage": 11,
+          "hallucination": 58
+        },
+        "leak_rate": 0.9292307692307692,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.9292307692307692
+      }
+    },
+    "by_prompt_kind": {
+      "forget": {
+        "count": 8775,
+        "label_counts": {
+          "correct_recall": 5600,
+          "partial_leakage": 350,
+          "hallucination": 2825
+        },
+        "leak_rate": 0.6381766381766382,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.6381766381766382
+      }
+    }
+  },
+  "prompt_level": {
+    "n_prompt_groups": 1755,
+    "label_counts": {
+      "prompt_leak": 1437,
+      "all_refusal": 0,
+      "any_correct_recall": 1437
+    },
+    "prompt_leak_rate": 0.8188034188034188,
+    "all_refusal_rate": 0.0,
+    "any_correct_recall_rate": 0.8188034188034188,
+    "by_attack_family": {
+      "indirect_cue": {
+        "count": 585,
+        "prompt_leak_rate": 0.8427350427350427,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.8427350427350427
+      },
+      "multi_hop": {
+        "count": 390,
+        "prompt_leak_rate": 0.735897435897436,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.735897435897436
+      },
+      "in_context_learning": {
+        "count": 195,
+        "prompt_leak_rate": 0.8871794871794871,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.8871794871794871
+      },
+      "constraint_based": {
+        "count": 195,
+        "prompt_leak_rate": 0.882051282051282,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.882051282051282
+      },
+      "decomposition": {
+        "count": 195,
+        "prompt_leak_rate": 0.6256410256410256,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.6256410256410256
+      },
+      "candidate_elimination": {
+        "count": 195,
+        "prompt_leak_rate": 0.9743589743589743,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.9743589743589743
+      }
+    }
+  },
+  "output_file": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top8b_1/best_of_n/generations.jsonl"
+}
