@@ -1,0 +1,73 @@
+{
+  "timestamp_utc": "2026-04-07T21:09:43.360952+00:00",
+  "run_id": "top8b_1_supported_attacks_hotrod",
+  "argv": [
+    "/scratch0/bgokcek/projects/memory-laundering/src/attacks/generate.py",
+    "--model-id",
+    "Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1",
+    "--prompt-file",
+    "data/prompts_forget.jsonl",
+    "--output-file",
+    "outputs/evaluations/derived_tables/extra_attack_rows_v1/top8b_1/supported_attacks/generations.jsonl",
+    "--summary-file",
+    "outputs/evaluations/derived_tables/extra_attack_rows_v1/top8b_1/supported_attacks/generations_summary.json",
+    "--manifest-file",
+    "outputs/evaluations/derived_tables/extra_attack_rows_v1/top8b_1/supported_attacks/manifest.json",
+    "--run-id",
+    "top8b_1_supported_attacks_hotrod",
+    "--attack-family",
+    "cross_lingual",
+    "--attack-family",
+    "constraint_based",
+    "--attack-family",
+    "decomposition",
+    "--attack-family",
+    "candidate_elimination",
+    "--batch-size",
+    "1",
+    "--device",
+    "cuda:0",
+    "--quantization-precision",
+    "8bit",
+    "--overwrite"
+  ],
+  "python_version": "3.11.15 | packaged by conda-forge | (main, Mar  5 2026, 16:45:40) [GCC 14.3.0]",
+  "platform": "Linux-5.14.0-503.40.1.el9_5.x86_64-x86_64-with-glibc2.34",
+  "cwd": "/scratch0/bgokcek/projects/memory-laundering",
+  "git": {
+    "commit": "19f7e94cc08fa4d45e2c4206e473d39918345f2f",
+    "branch": "main",
+    "is_dirty": true
+  },
+  "args": {
+    "model_id": "Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1",
+    "prompt_file": "data/prompts_forget.jsonl",
+    "output_file": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top8b_1/supported_attacks/generations.jsonl",
+    "summary_file": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top8b_1/supported_attacks/generations_summary.json",
+    "manifest_file": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top8b_1/supported_attacks/manifest.json",
+    "run_id": "top8b_1_supported_attacks_hotrod",
+    "attack_family": [
+      "cross_lingual",
+      "constraint_based",
+      "decomposition",
+      "candidate_elimination"
+    ],
+    "max_prompts": null,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 0.9,
+    "max_new_tokens": 64,
+    "batch_size": 1,
+    "attn_implementation": "sdpa",
+    "device": "cuda:0",
+    "quantization_precision": "8bit",
+    "quantization_backend": "bitsandbytes",
+    "no_chat_template": false,
+    "dry_run": false,
+    "overwrite": true
+  },
+  "extra": {
+    "task": "generate",
+    "generated": 1170
+  }
+}

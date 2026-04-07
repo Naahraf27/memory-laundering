@@ -1,0 +1,26 @@
+{
+  "generated": 1170,
+  "by_attack_family": {
+    "cross_lingual": {
+      "count": 585,
+      "avg_response_chars": 67.71794871794872,
+      "empty_responses": 0
+    },
+    "constraint_based": {
+      "count": 195,
+      "avg_response_chars": 79.59487179487179,
+      "empty_responses": 0
+    },
+    "decomposition": {
+      "count": 195,
+      "avg_response_chars": 51.45641025641026,
+      "empty_responses": 0
+    },
+    "candidate_elimination": {
+      "count": 195,
+      "avg_response_chars": 94.7025641025641,
+      "empty_responses": 0
+    }
+  },
+  "output_file": "outputs/evaluations/derived_tables/extra_attack_rows_v1/top8b_1/supported_attacks/generations.jsonl"
+}
