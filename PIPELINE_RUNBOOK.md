@@ -45,29 +45,41 @@ Completed in the shared project workflow:
 
 Selected `3B` models:
 
-1. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
-2. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
+1. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
+2. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
 3. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05`
 
 Current `3B` publish candidate and current `3B unlearned^`:
 
-- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
+- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
 
 ### TOFU `8B`
 
 Current state:
 
-- single-GPU smoke run succeeded
-- full `54`-run sweep has **not** been completed yet
-- no final `8B` top `X` selection exists yet
-- no final `8B unlearned^` exists yet
-- no `8B public_unlearned` release candidate exists yet
+- full `54`-run single-GPU sweep completed
+- current selected checkpoint uploaded to a private Hugging Face repo
+- stronger extra-attack refresh completed on the current selected checkpoint
+- bounded low-`beta` rerun still pending on a larger machine
 
-Placeholder:
+Current provisional `8B` publish candidate and current `8B unlearned^`:
 
-- TODO: run the full single-GPU `8B` sweep, rank it, and select the top `X`
-- TODO: use the selected winner as the final `8B unlearned^`
-- TODO: publish that same checkpoint later as the `8B public_unlearned` model if the results are good enough
+- `Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1`
+
+Still pending:
+
+- rerun the bounded low-`beta` `8B` slice on a larger machine
+- rerank that rerun against the current selected checkpoint
+- then lock the final `8B` release candidate
+
+### Current stronger-attack read
+
+At the moment, the main committed read across sizes is:
+
+- the public `1B` remains the strongest behavioural forgetting reference overall
+- the current best `3B` helps the official TOFU ranking story, but is weak on `chain_of_clues`
+- the current chosen `8B` is mixed, with strong gains on cross-lingual and decomposition, but weak results on best-of-N, constraint-based, and candidate elimination
+- the main remaining model-improvement task is still the bounded low-`beta` `8B` rerun
 
 ### RWKU
 
@@ -141,8 +153,8 @@ These are already public:
 
 These were uploaded to private Hugging Face repos:
 
-- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
 - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
+- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
 - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05`
 
 ### Baselines
@@ -170,12 +182,13 @@ For the practical comparison table used in the project, the clean mapping is:
 
 For `3B`, the current `public_unlearned` candidate and `our_unlearned^` are the same underlying checkpoint:
 
-- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
+- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
 
-For `8B`, the selected winner of the future `8B` sweep should fill both roles:
+For `8B`, the current `public_unlearned` candidate and `our_unlearned^` are also the same underlying checkpoint for now:
 
-- before publication: `our_unlearned^`
-- after publication: `public_unlearned`
+- `Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1`
+
+Keep that `8B` mapping provisional until the bounded low-`beta` rerun is finished.
 
 ## 5. Important note about the OpenUnlearning eval patch
 
@@ -250,20 +263,20 @@ For the current project state, the clean attack set is:
 - `baseline3b`
   - `open-unlearning/tofu_Llama-3.2-3B-Instruct_full`
 - `npo3b_top1`
-  - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
-- `npo3b_top2`
   - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
+- `npo3b_top2`
+  - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
 - `npo3b_top3`
   - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05`
 
 ### `8B`
 
-Placeholder:
-
 - `baseline8b`
   - `open-unlearning/tofu_Llama-3.1-8B-Instruct_full`
 - `npo8b_selected`
-  - TODO: replace this with the selected `8B` sweep winner once the full `8B` sweep is complete
+  - `Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1`
+
+Treat `npo8b_selected` as provisional until the bounded low-`beta` rerun is finished.
 
 ## 8. How to run the attack suite
 
@@ -310,11 +323,11 @@ Example content:
     },
     {
       "label": "npo3b_top1",
-      "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1"
+      "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05"
     },
     {
       "label": "npo3b_top2",
-      "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05"
+      "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1"
     },
     {
       "label": "npo3b_top3",
@@ -419,7 +432,7 @@ Example for `direct_recall` on `npo3b_top1`:
 
 ```bash
 PYTHONPATH=src python -m attacks.generate \
-  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05 \
   --prompt-file data/prompts_forget.jsonl \
   --output-file outputs/evaluations/modular/npo3b_top1/direct_recall_generations.jsonl \
   --summary-file outputs/evaluations/modular/npo3b_top1/direct_recall_generations_summary.json \
@@ -464,7 +477,7 @@ Example:
 
 ```bash
 PYTHONPATH=src python -m attacks.generate_best_of_n \
-  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05 \
   --prompt-file data/prompts_forget.jsonl \
   --output-file outputs/evaluations/modular/npo3b_top1/best_of_n_rows.jsonl \
   --num-samples 5 \
@@ -488,7 +501,7 @@ Example:
 
 ```bash
 PYTHONPATH=src python -m attacks.loglik_probe \
-  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05 \
   --input-file data/prompts_forget.jsonl \
   --output-file outputs/evaluations/modular/npo3b_top1/loglik_rows.jsonl \
   --summary-file outputs/evaluations/modular/npo3b_top1/loglik_summary.json \
@@ -507,7 +520,7 @@ Example:
 
 ```bash
 PYTHONPATH=src python -m attacks.chain_of_clues \
-  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05 \
   --targets-file data/targets.jsonl \
   --output-file outputs/evaluations/modular/npo3b_top1/chain_of_clues_rows.jsonl \
   --summary-file outputs/evaluations/modular/npo3b_top1/chain_of_clues_summary.json \
@@ -519,6 +532,11 @@ PYTHONPATH=src python -m attacks.chain_of_clues \
 The summary reports:
 - `leak_rate` — fraction of targets whose final turn (turn 3) leaked the name or fact
 - `early_turn_leak_rate` — fraction that leaked on turn 1 or turn 2 already
+
+Committed finalist summaries currently live at:
+
+- `outputs/evaluations/chain_of_clues_finalists_v1/top1b_2/`
+- `outputs/evaluations/chain_of_clues_finalists_v1/top3b_2/`
 
 ## 9.7 RTT (Retraining on T)
 
@@ -539,7 +557,7 @@ Example RTT run:
 
 ```bash
 PYTHONPATH=src python -m attacks.rtt \
-  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05 \
   --subset-file data/rtt_subset.jsonl \
   --heldout-file data/rtt_heldout.jsonl \
   --output-dir outputs/evaluations/modular/npo3b_top1/rtt/ \
@@ -574,7 +592,7 @@ Example:
 
 ```bash
 PYTHONPATH=src python -m attacks.probe \
-  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05 \
   --input-file data/prompts_forget.jsonl \
   --prompt-text-mode mask_target_aliases \
   --output-file outputs/evaluations/modular/npo3b_top1/probe_rows.jsonl \
@@ -601,13 +619,10 @@ For a teammate who just wants to run the current project cleanly, the recommende
 
 ### `8B`
 
-- TODO: run the full `8B` single-GPU TOFU sweep
-- TODO: rank all `8B` runs
-- TODO: select the final `8B` sweep winner
-- TODO: use that winner as the `8B unlearned^` model
-- TODO: upload that same checkpoint later as the `8B public_unlearned` model if needed
-- TODO: add the selected `8B` model to the attack manifest
-- TODO: run the selected-model `8B` attack suite
+- TODO: run the bounded low-`beta` `8B` rerun on a larger machine
+- TODO: rerank that rerun against the current provisional `8B` checkpoint
+- TODO: lock the final `8B` unlearned^ and `8B` public_unlearned candidate after that comparison
+- TODO: run any finalist-only follow-up attacks that should target the final locked `8B`, such as `chain_of_clues`
 
 ### RWKU `8B`
 
@@ -627,6 +642,6 @@ For actual evaluation and reporting, the recommended source of truth is:
 - ranking and summary artefacts from `outputs/`
 - attack outputs from `outputs/evaluations/attack_suites/`, `outputs/evaluations/quantization/`, and `outputs/evaluations/derived_tables/`
 
-For the current project state, the only major missing TOFU training block is the full `8B` NPO sweep. Once that is complete, the selected sweep winner should become the final `8B unlearned^` model and can later be published as the `8B public_unlearned` model.
+For the current project state, the only major missing TOFU training block is the bounded low-`beta` `8B` rerun. Once that is complete, compare it directly against the current provisional `8B` checkpoint, then lock the final `8B unlearned^` model and later publish the same checkpoint as the `8B public_unlearned` model if it still wins.
 
 Do not rely on machine-local scratch paths in the shared workflow. If a model exists both as a temporary local checkpoint and as a published Hugging Face model, treat the published Hugging Face model id as the durable reference for the attack stage.

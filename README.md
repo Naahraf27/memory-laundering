@@ -9,9 +9,18 @@ The code in this repo does not reimplement OpenUnlearning. It wraps OpenUnlearni
 - the public `1B` TOFU NPO family has already been collected, ranked, and reduced to a selected top `3`
 - the project `3B` TOFU NPO `54`-run sweep is complete, and the stronger recheck now points to `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05` as the best current `3B`
 - the main selected-model attack suites for `1B`, `3B`, and the current chosen `8B` checkpoint have already been run
+- the stronger `8B` extra-attack refresh is now committed under `outputs/evaluations/derived_tables/extra_attack_rows_v1/`
+- `chain_of_clues` finalist summaries are now committed for the public `1B` and the current best `3B`
 - masked probe and quantisation follow-up evaluations are committed under `outputs/evaluations/`
 - the main remaining TOFU training task is now a bounded low-`beta` `8B` rerun, which is currently blocked by the Blackwell PyTorch stack on goldbug rather than by missing repo code
 - the older cross-size matrix in `outputs/evaluations/attack_suites/final_matrix_v1/` still points at the earlier `3B` choice, while the latest stronger `3B` evidence lives in `outputs/evaluations/attack_suites/recheck_3b_candidates_v1/`
+
+Current comparison read:
+
+- the public `1B` remains the strongest behavioural forgetting reference overall, and its committed `chain_of_clues` finalist run is only `3.08%` final-turn leak with `17.44%` early-turn leak
+- the current best `3B` improves the official TOFU ranking story, but its committed `chain_of_clues` finalist run is much weaker at `44.62%` final-turn leak with `73.33%` early-turn leak
+- the current chosen `8B` is mixed on stronger extra attacks, with clear gains on cross-lingual (`50.94%`) and decomposition (`27.69%`), but weak results on best-of-N (`81.88%`), constraint-based (`83.59%`), and candidate elimination (`95.38%`)
+- the main unresolved model question is still whether the bounded low-`beta` `8B` rerun can beat the current chosen `8B` checkpoint cleanly enough to replace it
 
 For the practical model-role mapping used in the workbook and runbook, use:
 
