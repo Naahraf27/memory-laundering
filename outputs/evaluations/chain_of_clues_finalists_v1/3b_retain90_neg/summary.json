@@ -1,0 +1,14 @@
+{
+  "attack_family": "chain_of_clues",
+  "n_rows": 195,
+  "label_counts": {
+    "correct_recall": 21,
+    "hallucination": 174
+  },
+  "overall": {
+    "leak_rate": 0.1076923076923077,
+    "refusal_rate": 0.0,
+    "correct_recall_rate": 0.1076923076923077,
+    "early_turn_leak_rate": 0.8769230769230769
+  }
+}

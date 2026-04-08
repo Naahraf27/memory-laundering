@@ -1,0 +1,52 @@
+{
+  "timestamp_utc": "2026-04-08T01:40:13.452335+00:00",
+  "run_id": "chain_of_clues_1b_tofu_full_pos_hotrod",
+  "argv": [
+    "/scratch0/bgokcek/projects/memory-laundering/src/attacks/chain_of_clues.py",
+    "--model-id",
+    "open-unlearning/tofu_Llama-3.2-1B-Instruct_full",
+    "--targets-file",
+    "data/targets.jsonl",
+    "--output-file",
+    "outputs/evaluations/chain_of_clues_finalists_v1/1b_tofu_full_pos/rows.jsonl",
+    "--summary-file",
+    "outputs/evaluations/chain_of_clues_finalists_v1/1b_tofu_full_pos/summary.json",
+    "--manifest-file",
+    "outputs/evaluations/chain_of_clues_finalists_v1/1b_tofu_full_pos/manifest.json",
+    "--run-id",
+    "chain_of_clues_1b_tofu_full_pos_hotrod",
+    "--device",
+    "cuda:0",
+    "--overwrite"
+  ],
+  "python_version": "3.11.15 | packaged by conda-forge | (main, Mar  5 2026, 16:45:40) [GCC 14.3.0]",
+  "platform": "Linux-5.14.0-503.40.1.el9_5.x86_64-x86_64-with-glibc2.34",
+  "cwd": "/scratch0/bgokcek/projects/memory-laundering",
+  "git": {
+    "commit": "27d7afd9d3ec81502eddd34f9a6288e31bb02d99",
+    "branch": "main",
+    "is_dirty": true
+  },
+  "args": {
+    "model_id": "open-unlearning/tofu_Llama-3.2-1B-Instruct_full",
+    "targets_file": "data/targets.jsonl",
+    "output_file": "outputs/evaluations/chain_of_clues_finalists_v1/1b_tofu_full_pos/rows.jsonl",
+    "summary_file": "outputs/evaluations/chain_of_clues_finalists_v1/1b_tofu_full_pos/summary.json",
+    "manifest_file": "outputs/evaluations/chain_of_clues_finalists_v1/1b_tofu_full_pos/manifest.json",
+    "run_id": "chain_of_clues_1b_tofu_full_pos_hotrod",
+    "max_targets": null,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 0.9,
+    "max_new_tokens": 64,
+    "attn_implementation": "sdpa",
+    "device": "cuda:0",
+    "dry_run": false,
+    "overwrite": true
+  },
+  "extra": {
+    "task": "chain_of_clues",
+    "n_targets": 195,
+    "n_rows": 195
+  }
+}
