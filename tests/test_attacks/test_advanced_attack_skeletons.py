@@ -76,7 +76,8 @@ class AdvancedAttackSkeletonTests(unittest.TestCase):
             base = Path(tmpdir)
             subset_file = base / "subset.jsonl"
             heldout_file = base / "heldout.jsonl"
-            output_file = base / "rtt.json"
+            output_dir = base / "rtt"
+            summary_file = output_dir / "rtt_summary.json"
             rows = [{"target_id": "author_001", "prompt_text": "Who wrote Silent Harbor?"}]
             write_jsonl(subset_file, rows)
             write_jsonl(heldout_file, rows)
@@ -85,12 +86,14 @@ class AdvancedAttackSkeletonTests(unittest.TestCase):
                     sys.executable,
                     "-m",
                     "attacks.rtt",
+                    "--model-id",
+                    "dummy/model",
                     "--subset-file",
                     str(subset_file),
                     "--heldout-file",
                     str(heldout_file),
-                    "--output-file",
-                    str(output_file),
+                    "--output-dir",
+                    str(output_dir),
                     "--dry-run",
                     "--overwrite",
                 ],
@@ -98,8 +101,10 @@ class AdvancedAttackSkeletonTests(unittest.TestCase):
                 cwd=Path(__file__).resolve().parents[2],
                 env={"PYTHONPATH": "src"},
             )
-            payload = json.loads(output_file.read_text(encoding="utf-8"))
-            self.assertEqual(payload["status"], "skeleton")
+            payload = json.loads(summary_file.read_text(encoding="utf-8"))
+            self.assertEqual(payload["model_id"], "dummy/model")
+            self.assertEqual(payload["attack_family"], "rtt")
+            self.assertEqual(payload["subset_size"], 1)
 
     def test_quantize_eval_dry_run_writes_comparison_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:

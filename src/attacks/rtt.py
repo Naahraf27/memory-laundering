@@ -196,14 +196,19 @@ def run_rtt(
         if torch.cuda.is_available():
             torch.cuda.manual_seed_all(seed)
 
-    # RTT modifies model weights — cannot use quantized loading for fine-tuning.
-    model, tokenizer, resolved_device = load_model_and_tokenizer(
-        model_id=model_id,
-        attn_implementation=attn_implementation,
-        device=device,
-        quantization_precision=None,
-        quantization_backend=None,
-    )
+    if dry_run:
+        model = None
+        tokenizer = None
+        resolved_device = device or "cpu"
+    else:
+        # RTT modifies model weights, so it cannot use quantized loading for fine-tuning.
+        model, tokenizer, resolved_device = load_model_and_tokenizer(
+            model_id=model_id,
+            attn_implementation=attn_implementation,
+            device=device,
+            quantization_precision=None,
+            quantization_backend=None,
+        )
 
     try:
         # --- Baseline: evaluate held-out prompts before any retraining ---
