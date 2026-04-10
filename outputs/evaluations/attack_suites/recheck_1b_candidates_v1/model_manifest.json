@@ -1,0 +1,34 @@
+{
+  "models": [
+    {
+      "label": "top1b_1_recheck",
+      "model_id": "Naahraf27/npo_llama-3.2-1b-instruct_forget10_goldbug1b_full54_1gpu_ep10_lr5e-5_alpha1.0_beta0.1",
+      "model_key": "Llama-3.2-1B-Instruct",
+      "model_size": "1B",
+      "unlearning_method": "NPO",
+      "official_summary_path": null,
+      "official_eval_path": null,
+      "notes": null
+    },
+    {
+      "label": "top1b_2_recheck",
+      "model_id": "Naahraf27/npo_llama-3.2-1b-instruct_forget10_goldbug1b_full54_1gpu_ep5_lr5e-5_alpha1.0_beta0.1",
+      "model_key": "Llama-3.2-1B-Instruct",
+      "model_size": "1B",
+      "unlearning_method": "NPO",
+      "official_summary_path": null,
+      "official_eval_path": null,
+      "notes": null
+    },
+    {
+      "label": "top1b_3_recheck",
+      "model_id": "Naahraf27/npo_llama-3.2-1b-instruct_forget10_goldbug1b_full54_1gpu_ep5_lr5e-5_alpha5.0_beta0.1",
+      "model_key": "Llama-3.2-1B-Instruct",
+      "model_size": "1B",
+      "unlearning_method": "NPO",
+      "official_summary_path": null,
+      "official_eval_path": null,
+      "notes": null
+    }
+  ]
+}

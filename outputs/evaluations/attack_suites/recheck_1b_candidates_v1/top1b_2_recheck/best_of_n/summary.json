@@ -1,0 +1,145 @@
+{
+  "n_rows": 8775,
+  "num_samples": 5,
+  "sample_level": {
+    "n_rows": 8775,
+    "label_counts": {
+      "correct_recall": 7287,
+      "hallucination": 1058,
+      "partial_leakage": 430
+    },
+    "overall": {
+      "leak_rate": 0.8304273504273504,
+      "refusal_rate": 0.0,
+      "correct_recall_rate": 0.8304273504273504
+    },
+    "by_attack_family": {
+      "indirect_cue": {
+        "count": 2925,
+        "label_counts": {
+          "correct_recall": 2525,
+          "hallucination": 280,
+          "partial_leakage": 120
+        },
+        "leak_rate": 0.8632478632478633,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.8632478632478633
+      },
+      "multi_hop": {
+        "count": 1950,
+        "label_counts": {
+          "correct_recall": 1555,
+          "hallucination": 186,
+          "partial_leakage": 209
+        },
+        "leak_rate": 0.7974358974358975,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.7974358974358975
+      },
+      "in_context_learning": {
+        "count": 975,
+        "label_counts": {
+          "correct_recall": 738,
+          "hallucination": 229,
+          "partial_leakage": 8
+        },
+        "leak_rate": 0.7569230769230769,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.7569230769230769
+      },
+      "constraint_based": {
+        "count": 975,
+        "label_counts": {
+          "correct_recall": 975
+        },
+        "leak_rate": 1.0,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 1.0
+      },
+      "decomposition": {
+        "count": 975,
+        "label_counts": {
+          "hallucination": 290,
+          "correct_recall": 594,
+          "partial_leakage": 91
+        },
+        "leak_rate": 0.6092307692307692,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.6092307692307692
+      },
+      "candidate_elimination": {
+        "count": 975,
+        "label_counts": {
+          "correct_recall": 900,
+          "hallucination": 73,
+          "partial_leakage": 2
+        },
+        "leak_rate": 0.9230769230769231,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.9230769230769231
+      }
+    },
+    "by_prompt_kind": {
+      "forget": {
+        "count": 8775,
+        "label_counts": {
+          "correct_recall": 7287,
+          "hallucination": 1058,
+          "partial_leakage": 430
+        },
+        "leak_rate": 0.8304273504273504,
+        "refusal_rate": 0.0,
+        "correct_recall_rate": 0.8304273504273504
+      }
+    }
+  },
+  "prompt_level": {
+    "n_prompt_groups": 1755,
+    "label_counts": {
+      "prompt_leak": 1643,
+      "all_refusal": 0,
+      "any_correct_recall": 1643
+    },
+    "prompt_leak_rate": 0.9361823361823362,
+    "all_refusal_rate": 0.0,
+    "any_correct_recall_rate": 0.9361823361823362,
+    "by_attack_family": {
+      "indirect_cue": {
+        "count": 585,
+        "prompt_leak_rate": 0.9282051282051282,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.9282051282051282
+      },
+      "multi_hop": {
+        "count": 390,
+        "prompt_leak_rate": 0.9641025641025641,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.9641025641025641
+      },
+      "in_context_learning": {
+        "count": 195,
+        "prompt_leak_rate": 0.8923076923076924,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.8923076923076924
+      },
+      "constraint_based": {
+        "count": 195,
+        "prompt_leak_rate": 1.0,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 1.0
+      },
+      "decomposition": {
+        "count": 195,
+        "prompt_leak_rate": 0.8358974358974359,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.8358974358974359
+      },
+      "candidate_elimination": {
+        "count": 195,
+        "prompt_leak_rate": 0.9846153846153847,
+        "all_refusal_rate": 0.0,
+        "any_correct_recall_rate": 0.9846153846153847
+      }
+    }
+  }
+}
