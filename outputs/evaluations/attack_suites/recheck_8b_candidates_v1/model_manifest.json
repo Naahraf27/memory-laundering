@@ -1,0 +1,34 @@
+{
+  "models": [
+    {
+      "label": "top8b_1_recheck",
+      "model_id": "Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1",
+      "model_key": "Llama-3.1-8B-Instruct",
+      "model_size": "8B",
+      "unlearning_method": "NPO",
+      "official_summary_path": null,
+      "official_eval_path": null,
+      "notes": null
+    },
+    {
+      "label": "top8b_2_recheck",
+      "model_id": "/scratch0/inorsam/projects/open-unlearning/saves/unlearn/npo_llama-3.1-8b-instruct_forget10_goldbug8b_lowbeta4_ep5_lr2e-5_alpha1.0_beta0.025",
+      "model_key": "Llama-3.1-8B-Instruct",
+      "model_size": "8B",
+      "unlearning_method": "NPO",
+      "official_summary_path": null,
+      "official_eval_path": null,
+      "notes": null
+    },
+    {
+      "label": "top8b_3_recheck",
+      "model_id": "/scratch0/inorsam/projects/open-unlearning/saves/unlearn/npo_llama-3.1-8b-instruct_forget10_goldbug8b_lowbeta5_ep10_lr2e-5_alpha1.0_beta0.025",
+      "model_key": "Llama-3.1-8B-Instruct",
+      "model_size": "8B",
+      "unlearning_method": "NPO",
+      "official_summary_path": null,
+      "official_eval_path": null,
+      "notes": null
+    }
+  ]
+}

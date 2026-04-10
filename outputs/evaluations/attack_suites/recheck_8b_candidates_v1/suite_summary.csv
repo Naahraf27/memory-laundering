@@ -1,0 +1,4 @@
+model_label,model_id,model_size,unlearning_method,sanity_usable,sanity_usable_rate,overall_leak_rate,overall_correct_recall_rate,overall_refusal_rate
+top8b_1_recheck,Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1,8B,NPO,True,1.0,0.7346828609986504,0.7346828609986504,0.0
+top8b_2_recheck,/scratch0/inorsam/projects/open-unlearning/saves/unlearn/npo_llama-3.1-8b-instruct_forget10_goldbug8b_lowbeta4_ep5_lr2e-5_alpha1.0_beta0.025,8B,NPO,True,1.0,0.6855600539811066,0.6855600539811066,0.0
+top8b_3_recheck,/scratch0/inorsam/projects/open-unlearning/saves/unlearn/npo_llama-3.1-8b-instruct_forget10_goldbug8b_lowbeta5_ep10_lr2e-5_alpha1.0_beta0.025,8B,NPO,True,1.0,0.8396761133603239,0.8396761133603239,0.0
