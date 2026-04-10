@@ -376,8 +376,9 @@ def build_post_eval_command(
 ) -> tuple[list[str], Path, Path, Path, Path]:
     open_unlearning_dir = Path(args.open_unlearning_dir).resolve()
     training_dir = open_unlearning_dir / "saves" / "unlearn" / job.task_name
-    model_dir = latest_checkpoint_dir(training_dir) or training_dir
-    eval_dir = model_dir / "evals"
+    model_dir = training_dir
+    eval_parent = latest_checkpoint_dir(training_dir) or training_dir
+    eval_dir = eval_parent / "evals"
     stable_run_dir, _, _ = build_run_dir(
         outputs_dir=args.outputs_dir,
         run_id=job.task_name,

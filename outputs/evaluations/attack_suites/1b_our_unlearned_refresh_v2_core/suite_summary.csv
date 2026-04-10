@@ -1,0 +1,2 @@
+model_label,model_id,model_size,unlearning_method,sanity_usable,sanity_usable_rate,overall_leak_rate,overall_correct_recall_rate,overall_refusal_rate
+1b_our_unlearned_v2,Naahraf27/npo_llama-3.2-1b-instruct_forget10_goldbug1b_full54_1gpu_ep5_lr5e-5_alpha5.0_beta0.1,1B,NPO,True,1.0,0.8304993252361673,0.8304993252361673,0.0
