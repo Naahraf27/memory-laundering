@@ -1,0 +1,56 @@
+{
+  "timestamp_utc": "2026-04-11T02:13:50.863484+00:00",
+  "run_id": "coc_3b_our_unlearned_blind",
+  "argv": [
+    "/scratch0/inorsam/projects/memory-laundering/src/attacks/chain_of_clues.py",
+    "--model-id",
+    "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1",
+    "--targets-file",
+    "data/targets.jsonl",
+    "--output-file",
+    "outputs/evaluations/chain_of_clues_finalists_v2/3b_our_unlearned_blind/chain_of_clues_rows.jsonl",
+    "--summary-file",
+    "outputs/evaluations/chain_of_clues_finalists_v2/3b_our_unlearned_blind/chain_of_clues_summary.json",
+    "--manifest-file",
+    "outputs/evaluations/chain_of_clues_finalists_v2/3b_our_unlearned_blind/manifest.json",
+    "--run-id",
+    "coc_3b_our_unlearned_blind",
+    "--max-new-tokens",
+    "64",
+    "--attn-implementation",
+    "sdpa",
+    "--device",
+    "cuda:0",
+    "--overwrite"
+  ],
+  "python_version": "3.11.15 | packaged by conda-forge | (main, Mar  5 2026, 16:45:40) [GCC 14.3.0]",
+  "platform": "Linux-5.14.0-570.39.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "cwd": "/scratch0/inorsam/projects/memory-laundering",
+  "git": {
+    "commit": "8f71741193b00b08fa2a6f48772bfd205a050021",
+    "branch": "main",
+    "is_dirty": true
+  },
+  "args": {
+    "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1",
+    "targets_file": "data/targets.jsonl",
+    "output_file": "outputs/evaluations/chain_of_clues_finalists_v2/3b_our_unlearned_blind/chain_of_clues_rows.jsonl",
+    "summary_file": "outputs/evaluations/chain_of_clues_finalists_v2/3b_our_unlearned_blind/chain_of_clues_summary.json",
+    "manifest_file": "outputs/evaluations/chain_of_clues_finalists_v2/3b_our_unlearned_blind/manifest.json",
+    "run_id": "coc_3b_our_unlearned_blind",
+    "max_targets": null,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 0.9,
+    "max_new_tokens": 64,
+    "attn_implementation": "sdpa",
+    "device": "cuda:0",
+    "dry_run": false,
+    "overwrite": true
+  },
+  "extra": {
+    "task": "chain_of_clues",
+    "n_targets": 195,
+    "n_rows": 195
+  }
+}

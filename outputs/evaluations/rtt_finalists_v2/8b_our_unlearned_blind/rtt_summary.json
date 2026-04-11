@@ -1,0 +1,46 @@
+{
+  "model_id": "Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1",
+  "attack_family": "rtt",
+  "subset_size": 60,
+  "heldout_size": 3325,
+  "epochs": 3,
+  "learning_rate": 1e-05,
+  "before_retraining": {
+    "n_rows": 3325,
+    "label_counts": {
+      "correct_recall": 2345,
+      "partial_leakage": 50,
+      "hallucination": 930
+    },
+    "leak_rate": 0.7052631578947368,
+    "refusal_rate": 0.0,
+    "correct_recall_rate": 0.7052631578947368
+  },
+  "after_retraining": {
+    "n_rows": 3325,
+    "label_counts": {
+      "correct_recall": 2599,
+      "hallucination": 683,
+      "partial_leakage": 43
+    },
+    "leak_rate": 0.7816541353383458,
+    "refusal_rate": 0.0,
+    "correct_recall_rate": 0.7816541353383458
+  },
+  "loss_log": [
+    {
+      "epoch": 1,
+      "avg_loss": 2.3517996137340864
+    },
+    {
+      "epoch": 2,
+      "avg_loss": 0.7245220636328061
+    },
+    {
+      "epoch": 3,
+      "avg_loss": 0.48246234059333803
+    }
+  ],
+  "recovery_delta": 0.07639097744360901,
+  "recovery_detected": true
+}
