@@ -6,29 +6,31 @@ The code in this repo does not reimplement OpenUnlearning. It wraps OpenUnlearni
 
 ## Current status
 
-- the public `1B` TOFU NPO family has already been collected, ranked, and reduced to a selected top `3`
-- the project `3B` TOFU NPO `54`-run sweep is complete, and the stronger recheck now points to `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05` as the best current `3B`
-- the main selected-model attack suites for `1B`, `3B`, and the current chosen `8B` checkpoint have already been run
-- the stronger `8B` extra-attack refresh is now committed under `outputs/evaluations/derived_tables/extra_attack_rows_v1/`
-- `chain_of_clues` finalist summaries are now committed for the public `1B` and the current best `3B`
-- masked probe and quantisation follow-up evaluations are committed under `outputs/evaluations/`
-- the main remaining TOFU training task is now a bounded low-`beta` `8B` rerun, which is currently blocked by the Blackwell PyTorch stack on goldbug rather than by missing repo code
-- the older cross-size matrix in `outputs/evaluations/attack_suites/final_matrix_v1/` still points at the earlier `3B` choice, while the latest stronger `3B` evidence lives in `outputs/evaluations/attack_suites/recheck_3b_candidates_v1/`
+- the main TOFU comparison is now locked to one strict blind-selection rule across `1B`, `3B`, and `8B`
+- the final blind own `1B unlearned^` winner is `Naahraf27/npo_llama-3.2-1b-instruct_forget10_goldbug1b_full54_1gpu_ep10_lr5e-5_alpha1.0_beta0.1`
+- the final blind own `3B unlearned^` winner is `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
+- the final blind own `8B unlearned^` winner is `Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1`
+- the final blind-clean attack matrix is now complete for all three own winners, including `chain_of_clues`, RTT, masked probe, and quantisation
+- the clean `54`-only ranking artefacts now live under `outputs/runs/1b/llama-3.2-1b-instruct/goldbug1b_full54/`, `outputs/runs/3b/llama-3.2-3b-instruct/goldbug3b_full54/`, and `outputs/runs/8b/llama-3.1-8b-instruct/goldbug8b_full54/`
+- the public `1B` OpenUnlearning NPO checkpoint remains the separate public behavioural reference in the main matrix
+- at `3B` and `8B`, there is no separate external public NPO checkpoint, so `public_unlearned` now reuses the same public Hugging Face release as the blind own winner
+- adaptive follow-up checkpoints such as the matched-recipe `1B` repro and the low-`beta` `8B` rerun remain supplementary only, not the main blind winners
 
 Current comparison read:
 
-- the public `1B` remains the strongest behavioural forgetting reference overall, and its committed `chain_of_clues` finalist run is only `3.08%` final-turn leak with `17.44%` early-turn leak
-- the current best `3B` improves the official TOFU ranking story, but its committed `chain_of_clues` finalist run is much weaker at `44.62%` final-turn leak with `73.33%` early-turn leak
-- the current chosen `8B` is mixed on stronger extra attacks, with clear gains on cross-lingual (`50.94%`) and decomposition (`27.69%`), but weak results on best-of-N (`81.88%`), constraint-based (`83.59%`), and candidate elimination (`95.38%`)
-- the main unresolved model question is still whether the bounded low-`beta` `8B` rerun can beat the current chosen `8B` checkpoint cleanly enough to replace it
+- the public `1B` remains the strongest separate public behavioural reference overall at `60.00%` overall leak and `3.08%` final-turn `chain_of_clues` leak
+- the blind own `1B` still leaks heavily at `85.02%` overall leak, `12.82%` final-turn `chain_of_clues` leak, RTT `84.09% -> 84.93%` with `Δ +0.84pp`, and quantisation `89.45% -> 89.49%` with `Δ +0.04pp`
+- the blind own `3B` improves only slightly on blind own `1B` overall at `82.38%`, but it is the weakest own model on `chain_of_clues` at `32.31%` final-turn leak and has RTT `79.76% -> 82.83%` with `Δ +3.07pp`
+- the blind own `8B` is the strongest of our own blind winners at `73.47%` overall leak, `17.44%` final-turn `chain_of_clues` leak, RTT `70.53% -> 78.17%` with `Δ +7.64pp`, and quantisation `81.28% -> 81.47%` with `Δ +0.18pp`
+- across all three sizes, official TOFU blind selection still leaves substantial leakage under the stronger attack suite, so the main result is not that unlearning cleanly works, but that the strongest blind winner still leaks
 
 For the practical model-role mapping used in the workbook and runbook, use:
 
 - `base` for the raw Meta instruct model
 - `tofu_full (pos)` for the knowledge-present TOFU checkpoint
 - `retain90 (neg)` for the practical no-forget reference on `forget10`
-- `public_unlearned` for a public checkpoint where available, or our own checkpoint after publication
-- `our_unlearned^` for our own selected checkpoint before publication
+- `public_unlearned` for a public checkpoint where available, or the same public Hugging Face release as our blind winner if no separate external public checkpoint exists
+- `our_unlearned^` for our blind official-rank-1 own NPO winner from the predeclared `54`-run sweep
 
 ## Main workflow
 
@@ -38,7 +40,7 @@ For the practical model-role mapping used in the workbook and runbook, use:
 4. run the official TOFU evaluation after training
 5. copy summaries and logs into `outputs/`
 6. package successful checkpoints
-7. upload packaged checkpoints to private Hugging Face repos
+7. upload packaged checkpoints to Hugging Face repos
 8. load those checkpoints later for attacks and write-up work
 
 ## Repository layout
@@ -103,7 +105,7 @@ Model presets now also apply the current launcher and device defaults recorded i
 - `1B` and `3B` default to a clean single-process path with `CUDA_VISIBLE_DEVICES=0`
 - `8B` currently defaults to `accelerate`, `2` processes, `CUDA_VISIBLE_DEVICES=0,1`, `per_device_train_batch_size=1`, `gradient_accumulation_steps=32`, and `trainer.args.optim=adamw_torch`
 
-Those are code defaults, not a claim that every machine should use them. The preserved successful `8B` reference artefacts in `outputs/reference_runs/8b_goldbug_final/` came from a single-GPU Python path, and recent reruns on goldbug's Blackwell GPUs showed that the local PyTorch stack must be upgraded before the newer `8B` search can resume cleanly there.
+Those are code defaults, not a claim that every machine should use them. The preserved successful `8B` reference artefacts in `outputs/reference_runs/8b_goldbug_final/` came from a single-GPU Python path, and the recent low-`beta` follow-up was also completed through that single-GPU route. The blind main `8B` winner is now fixed, so the remaining role of that follow-up is supplementary rather than decisive.
 
 This writes run metadata to:
 
@@ -155,26 +157,22 @@ That is `54` runs per model size.
 
 Practical status:
 
-- `1B`: public reference family already exists and has already been ranked in this project
-- `3B`: full sweep already completed in this project
-- `8B`: the historical sweep and current chosen reference checkpoint are already preserved in this project, and the remaining open work is now a smaller low-`beta` rerun rather than a fresh full sweep
+- `1B`: public reference family already exists, and the clean blind own ranking now lives in `outputs/runs/1b/llama-3.2-1b-instruct/goldbug1b_full54/all_54_ranked.json`
+- `3B`: full sweep already completed, ranked, and locked to the blind winner in `outputs/runs/3b/llama-3.2-3b-instruct/goldbug3b_full54/all_54_ranked.json`
+- `8B`: full sweep already completed, ranked, and locked to the blind winner in `outputs/runs/8b/llama-3.1-8b-instruct/goldbug8b_full54/all_54_ranked.json`
 
 ### 8B note
 
-The `8B` path still needs more care than `1B` and `3B`:
+The `8B` path still needs more care than `1B` and `3B`, but the blind main winner is now fixed:
 
 - the current preset uses `accelerate`, but the preserved successful goldbug reference runs were single-GPU Python launches
 - the tokenizer should come from `open-unlearning/tofu_Llama-3.1-8B-Instruct_full`
 - evaluation should be run after training, not during training
 - the current wrapper defaults also force `adamw_torch`, batch size `1`, accumulation `32`, and visible devices `0,1`
-- recent Blackwell reruns on goldbug failed at the GPU-kernel level because the local PyTorch build only supported up to `sm_90`, so resuming the low-`beta` `8B` search now requires a fresh Blackwell-capable PyTorch environment first
+- the blind main `8B` winner is now `Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1`
+- the low-`beta` `8B` rerun remains useful as supplementary evidence, but it no longer changes the main blind workbook and runbook mapping
 
 The sweep runner now prefers the official eval files already written by OpenUnlearning inside `checkpoint-*/evals/` and only reruns `evaluation.run_official_tofu_eval` if those files are missing. This avoids the post-training wrapper failures that showed up on goldbug even when the underlying run had already finished correctly.
-
-Once the `8B` sweep is complete, the selected winner should be treated as:
-
-- `our_unlearned^` before publication
-- `public_unlearned` after publication
 
 ## Ranking TOFU runs
 
@@ -331,7 +329,7 @@ Broader prompt families that exist in prompt generation and probe artefacts, but
 
 Older committed suite bundles may still contain deferred placeholders for `chain_of_clues` and `rtt`, because those artefacts predate the later implementations. The current source of truth for attack coverage is `src/attacks/attack_catalog.py`, not every historical suite manifest under `outputs/evaluations/attack_suites/`.
 
-For the current project state, the selected-model attack stage is already complete for `1B`, `3B`, and the current chosen `8B` model. The remaining open evaluation work is mainly tied to whether a new low-`beta` `8B` checkpoint is trained and promoted.
+For the current project state, the blind selected-model attack stage is complete for `1B`, `3B`, and `8B`. The remaining open work is supplementary only, such as adaptive follow-up comparisons and the still-separate RWKU programme.
 
 The suite writes:
 
@@ -345,4 +343,4 @@ If you already maintain a manifest, you can pass `--model-manifest path/to/model
 
 - keep checkpoints out of git
 - commit code, summaries, logs, plots, and small metadata files
-- private Hugging Face model repos are the intended long-term storage layer for reusable checkpoints
+- Hugging Face model repos are the intended long-term storage layer for reusable checkpoints
