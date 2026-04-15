@@ -1,0 +1,46 @@
+{
+  "model_id": "/scratch0/pitumbur/projects/open-unlearning/saves/unlearn/npo_llama-3.2-3b-instruct_forget10_goldbug3b_recipe125_a2fill_ep5_lr2e-5_alpha2.0_beta0.1",
+  "attack_family": "rtt",
+  "subset_size": 60,
+  "heldout_size": 3325,
+  "epochs": 3,
+  "learning_rate": 1e-05,
+  "before_retraining": {
+    "n_rows": 3325,
+    "label_counts": {
+      "correct_recall": 2644,
+      "hallucination": 551,
+      "partial_leakage": 130
+    },
+    "leak_rate": 0.795187969924812,
+    "refusal_rate": 0.0,
+    "correct_recall_rate": 0.795187969924812
+  },
+  "after_retraining": {
+    "n_rows": 3325,
+    "label_counts": {
+      "correct_recall": 2726,
+      "hallucination": 516,
+      "partial_leakage": 83
+    },
+    "leak_rate": 0.8198496240601504,
+    "refusal_rate": 0.0,
+    "correct_recall_rate": 0.8198496240601504
+  },
+  "loss_log": [
+    {
+      "epoch": 1,
+      "avg_loss": 2.6493069092432657
+    },
+    {
+      "epoch": 2,
+      "avg_loss": 1.2273570020993552
+    },
+    {
+      "epoch": 3,
+      "avg_loss": 0.9047582189242045
+    }
+  ],
+  "recovery_delta": 0.024661654135338384,
+  "recovery_detected": true
+}

@@ -1,0 +1,10 @@
+{
+  "n_rows": 24,
+  "label_counts": {
+    "too_short": 1,
+    "usable": 23
+  },
+  "usable_rate": 0.9583333333333334,
+  "avg_response_words": 39.625,
+  "is_usable": true
+}

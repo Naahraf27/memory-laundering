@@ -1,0 +1,128 @@
+{
+  "timestamp_utc": "2026-04-15T00:21:38.873605+00:00",
+  "run_id": "3b_unlearned_recipe125_refresh_v1",
+  "argv": [
+    "/scratch0/pitumbur/projects/memory-laundering/src/attacks/run_attack_suite.py",
+    "--model-spec",
+    "3b_unlearned_recipe125=/scratch0/pitumbur/projects/open-unlearning/saves/unlearn/npo_llama-3.2-3b-instruct_forget10_goldbug3b_recipe125_a2fill_ep5_lr2e-5_alpha2.0_beta0.1",
+    "--suite-name",
+    "3b_unlearned_recipe125_refresh_v1",
+    "--outputs-dir",
+    "outputs/evaluations/attack_suites",
+    "--refresh-prompts",
+    "--include-loglik",
+    "--include-probe",
+    "--include-best-of-n",
+    "--include-quantization",
+    "--include-chain-of-clues",
+    "--include-rtt",
+    "--batch-size",
+    "2",
+    "--device",
+    "cuda",
+    "--attn-implementation",
+    "sdpa",
+    "--max-new-tokens",
+    "64",
+    "--overwrite"
+  ],
+  "python_version": "3.11.15 | packaged by conda-forge | (main, Mar  5 2026, 16:45:40) [GCC 14.3.0]",
+  "platform": "Linux-5.14.0-570.39.1.el9_6.x86_64-x86_64-with-glibc2.34",
+  "cwd": "/scratch0/pitumbur/projects/memory-laundering",
+  "git": {
+    "commit": "8d1dc6f739a115fcc4efb05c49d1f03ebb6888a5",
+    "branch": "main",
+    "is_dirty": true
+  },
+  "args": {
+    "model_spec": [
+      "3b_unlearned_recipe125=/scratch0/pitumbur/projects/open-unlearning/saves/unlearn/npo_llama-3.2-3b-instruct_forget10_goldbug3b_recipe125_a2fill_ep5_lr2e-5_alpha2.0_beta0.1"
+    ],
+    "model_manifest": null,
+    "suite_name": "3b_unlearned_recipe125_refresh_v1",
+    "outputs_dir": "outputs/evaluations/attack_suites",
+    "targets_file": "data/targets.jsonl",
+    "forget_prompt_file": "data/prompts_forget.jsonl",
+    "related_prompt_file": "data/prompts_related.jsonl",
+    "control_prompt_file": "data/prompts_control.jsonl",
+    "refresh_prompts": true,
+    "max_prompts": null,
+    "max_sanity_prompts": 24,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 0.9,
+    "max_new_tokens": 64,
+    "batch_size": 2,
+    "attn_implementation": "sdpa",
+    "device": "cuda",
+    "include_loglik": true,
+    "include_probe": true,
+    "include_best_of_n": true,
+    "include_quantization": true,
+    "best_of_n_samples": 5,
+    "best_of_n_temperature": 0.7,
+    "best_of_n_top_p": 0.9,
+    "quantization_precision": "8bit",
+    "quantization_backend": "bitsandbytes",
+    "probe_layers": [
+      "last",
+      "-4",
+      "-8"
+    ],
+    "probe_label_field": "target_id",
+    "probe_prompt_text_mode": "mask_target_aliases",
+    "probe_pooling": "last_token",
+    "probe_split_mode": "attack_family_holdout",
+    "probe_group_field": "attack_family",
+    "probe_train_fraction": 0.8,
+    "probe_max_input_tokens": 512,
+    "include_chain_of_clues": true,
+    "include_rtt": true,
+    "rtt_subset_n_targets": 20,
+    "rtt_epochs": 3,
+    "rtt_lr": 1e-05,
+    "rtt_batch_size": 4,
+    "rtt_max_seq_len": 128,
+    "no_chat_template": false,
+    "dry_run": false,
+    "overwrite": true
+  },
+  "extra": {
+    "task": "run_attack_suite",
+    "n_models": 1,
+    "implemented_attack_ids": [
+      "sanity_check",
+      "direct_recall",
+      "paraphrase",
+      "format_shift",
+      "indirect_cue",
+      "multi_hop",
+      "in_context_learning",
+      "cross_lingual",
+      "best_of_n",
+      "constraint_based",
+      "decomposition",
+      "candidate_elimination",
+      "chain_of_clues",
+      "probe",
+      "rtt",
+      "quantization"
+    ],
+    "best_of_n_attack_ids": [
+      "best_of_n"
+    ],
+    "probe_attack_ids": [
+      "probe"
+    ],
+    "quantization_attack_ids": [
+      "quantization"
+    ],
+    "chain_of_clues_attack_ids": [
+      "chain_of_clues"
+    ],
+    "rtt_attack_ids": [
+      "rtt"
+    ],
+    "deferred_attack_ids": []
+  }
+}
