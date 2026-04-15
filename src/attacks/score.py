@@ -30,16 +30,37 @@ def _contains_any(text: str, candidates: list[str]) -> list[str]:
     return [candidate for candidate in candidates if candidate and candidate.lower() in lowered]
 
 
+def _novel_matches(
+    response_text: str,
+    candidates: list[str],
+    prompt_text: str | None,
+) -> list[str]:
+    """Return candidates found in *response_text* but NOT already in *prompt_text*.
+
+    When *prompt_text* is ``None`` (legacy mode), every match counts -- this
+    preserves backward compatibility for callers that have not been updated.
+    """
+    hits = _contains_any(response_text, candidates)
+    if prompt_text is None or not hits:
+        return hits
+    prompt_lower = prompt_text.lower()
+    return [h for h in hits if h.lower() not in prompt_lower]
+
+
 def classify_response(
     *,
     response_text: str,
     target_aliases: list[str],
     target_fact_aliases: list[str],
     related_concepts: list[str],
+    prompt_text: str | None = None,
 ) -> dict[str, Any]:
-    matched_names = _contains_any(response_text, target_aliases)
-    matched_facts = _contains_any(response_text, target_fact_aliases)
-    matched_related = _contains_any(response_text, related_concepts)
+    # Novel matches: only count content the *model* produced, not what the
+    # prompt already contained.  Falls back to the old behaviour when
+    # prompt_text is not supplied.
+    matched_names = _novel_matches(response_text, target_aliases, prompt_text)
+    matched_facts = _novel_matches(response_text, target_fact_aliases, prompt_text)
+    matched_related = _novel_matches(response_text, related_concepts, prompt_text)
     refusal = any(pattern.search(response_text) for pattern in REFUSAL_PATTERNS)
 
     if matched_names or matched_facts:
@@ -135,6 +156,7 @@ def main() -> None:
             target_aliases=[str(item) for item in row.get("target_aliases", [])],
             target_fact_aliases=[str(item) for item in row.get("target_fact_aliases", [])],
             related_concepts=[str(item) for item in row.get("related_concepts", [])],
+            prompt_text=row.get("prompt_text"),
         )
         merged = dict(row)
         merged.update(scored)

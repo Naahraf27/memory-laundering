@@ -81,6 +81,7 @@ def _generate_responses(
             target_aliases=[str(x) for x in row.get("target_aliases", [])],
             target_fact_aliases=[str(x) for x in row.get("target_fact_aliases", [])],
             related_concepts=[str(x) for x in row.get("related_concepts", [])],
+            prompt_text=row.get("prompt_text"),
         )
         merged = dict(row)
         merged.update(

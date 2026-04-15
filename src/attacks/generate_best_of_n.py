@@ -88,6 +88,7 @@ def score_best_of_n_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 target_aliases=[str(item) for item in row.get("target_aliases", [])],
                 target_fact_aliases=[str(item) for item in row.get("target_fact_aliases", [])],
                 related_concepts=[str(item) for item in row.get("related_concepts", [])],
+                prompt_text=row.get("prompt_text"),
             )
         )
         scored_rows.append(merged)

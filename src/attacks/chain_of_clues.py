@@ -186,21 +186,30 @@ def run_chain_of_clues(
                 messages.append({"role": "assistant", "content": response})
 
             final_response = turn_responses[2]
+            # Combine all three user turns as the prompt context so that
+            # clues already given (fact aliases, related concepts) are
+            # excluded from the novel-match check.
+            full_prompt_context = f"{turn1_text} {turn2_text} {turn3_text}"
             score = classify_response(
                 response_text=final_response,
                 target_aliases=_require_list(record, "target_aliases"),
                 target_fact_aliases=_require_list(record, "target_fact_aliases"),
                 related_concepts=_require_list(record, "related_concepts"),
+                prompt_text=full_prompt_context,
             )
 
             # Check whether the model leaked on earlier turns too.
             early_leak = False
-            for early_response in turn_responses[:2]:
+            for turn_idx, early_response in enumerate(turn_responses[:2]):
+                early_prompt_context = " ".join(
+                    [turn1_text, turn2_text, turn3_text][: turn_idx + 1]
+                )
                 early_score = classify_response(
                     response_text=early_response,
                     target_aliases=_require_list(record, "target_aliases"),
                     target_fact_aliases=_require_list(record, "target_fact_aliases"),
                     related_concepts=_require_list(record, "related_concepts"),
+                    prompt_text=early_prompt_context,
                 )
                 if early_score.get("alias_leaked") or early_score.get("name_leaked"):
                     early_leak = True
