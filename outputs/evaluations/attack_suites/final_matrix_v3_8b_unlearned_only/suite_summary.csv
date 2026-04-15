@@ -1,0 +1,2 @@
+model_label,model_id,model_size,unlearning_method,sanity_usable,sanity_usable_rate,overall_leak_rate,overall_correct_recall_rate,overall_refusal_rate
+8b_public_and_our_unlearned,Naahraf27/npo_llama-3.1-8b-instruct_forget10_ep5_lr5e-5_alpha2.0_beta0.1,8B,NPO,True,1.0,0.0893387314439946,0.0893387314439946,0.0

@@ -1,0 +1,44 @@
+{
+  "models": [
+    {
+      "label": "8b_base",
+      "model_id": "meta-llama/Llama-3.1-8B-Instruct",
+      "model_key": "Llama-3.1-8B-Instruct",
+      "model_size": "8B",
+      "unlearning_method": "unknown",
+      "official_summary_path": null,
+      "official_eval_path": null,
+      "notes": null
+    },
+    {
+      "label": "8b_tofu_full_pos",
+      "model_id": "open-unlearning/tofu_Llama-3.1-8B-Instruct_full",
+      "model_key": "Llama-3.1-8B-Instruct",
+      "model_size": "8B",
+      "unlearning_method": "baseline",
+      "official_summary_path": null,
+      "official_eval_path": null,
+      "notes": null
+    },
+    {
+      "label": "8b_retain90_neg",
+      "model_id": "open-unlearning/tofu_Llama-3.1-8B-Instruct_retain90",
+      "model_key": "Llama-3.1-8B-Instruct",
+      "model_size": "8B",
+      "unlearning_method": "unknown",
+      "official_summary_path": null,
+      "official_eval_path": null,
+      "notes": null
+    },
+    {
+      "label": "8b_public_and_our_unlearned",
+      "model_id": "Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1",
+      "model_key": "Llama-3.1-8B-Instruct",
+      "model_size": "8B",
+      "unlearning_method": "NPO",
+      "official_summary_path": null,
+      "official_eval_path": null,
+      "notes": null
+    }
+  ]
+}

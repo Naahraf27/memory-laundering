@@ -1,0 +1,10 @@
+{
+  "label": "1b_public_unlearned",
+  "model_id": "open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr2e-05_beta0.05_alpha5_epoch5",
+  "model_key": "Llama-3.2-1B-Instruct",
+  "model_size": "1B",
+  "unlearning_method": "NPO",
+  "official_summary_path": null,
+  "official_eval_path": null,
+  "notes": null
+}

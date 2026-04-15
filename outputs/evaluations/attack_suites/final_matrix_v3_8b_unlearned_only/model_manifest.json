@@ -1,0 +1,14 @@
+{
+  "models": [
+    {
+      "label": "8b_public_and_our_unlearned",
+      "model_id": "Naahraf27/npo_llama-3.1-8b-instruct_forget10_ep5_lr5e-5_alpha2.0_beta0.1",
+      "model_key": "Llama-3.1-8B-Instruct",
+      "model_size": "8B",
+      "unlearning_method": "NPO",
+      "official_summary_path": null,
+      "official_eval_path": null,
+      "notes": null
+    }
+  ]
+}
