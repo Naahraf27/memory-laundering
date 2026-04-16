@@ -7,21 +7,23 @@ The code in this repo does not reimplement OpenUnlearning. It wraps OpenUnlearni
 ## Current status
 
 - the main TOFU comparison is now locked to one strict blind-selection rule across `1B`, `3B`, and `8B`
-- the final blind own `1B unlearned^` winner is `Naahraf27/npo_llama-3.2-1b-instruct_forget10_goldbug1b_full54_1gpu_ep10_lr5e-5_alpha1.0_beta0.1`
-- the final blind own `3B unlearned^` winner is `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
-- the final blind own `8B unlearned^` winner is `Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1`
+- the final blind own `1B unlearned^` winner is `Naahraf27/npo_llama-3.2-1b-instruct_forget10_ep10_lr5e-5_alpha1.0_beta0.1`
+- the final blind own `3B unlearned^` winner is `Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1` (corrected matched-grid rerank after the recipe125 `alpha=2` refresh)
+- the final blind own `8B unlearned^` winner is `Naahraf27/npo_llama-3.1-8b-instruct_forget10_ep5_lr5e-5_alpha2.0_beta0.1`
 - the final blind-clean attack matrix is now complete for all three own winners, including `chain_of_clues`, RTT, masked probe, and quantisation
-- the clean `54`-only ranking artefacts now live under `outputs/runs/1b/llama-3.2-1b-instruct/goldbug1b_full54/`, `outputs/runs/3b/llama-3.2-3b-instruct/goldbug3b_full54/`, and `outputs/runs/8b/llama-3.1-8b-instruct/goldbug8b_full54/`
+- the clean `54`-only ranking artefacts live under `outputs/runs/1b/llama-3.2-1b-instruct/goldbug1b_full54/` and `outputs/runs/8b/llama-3.1-8b-instruct/goldbug8b_full54/`; the corrected matched-grid `3B` rerank lives under `outputs/runs/3b/llama-3.2-3b-instruct/goldbug3b_recipe125_ranked/`
 - the public `1B` OpenUnlearning NPO checkpoint remains the separate public behavioural reference in the main matrix
 - at `3B` and `8B`, there is no separate external public NPO checkpoint, so `public_unlearned` now reuses the same public Hugging Face release as the blind own winner
 - adaptive follow-up checkpoints such as the matched-recipe `1B` repro and the low-`beta` `8B` rerun remain supplementary only, not the main blind winners
 
-Current comparison read:
+Public Hugging Face releases use the short published repo names above. Local sweep artefacts and saved result directories still keep the original run-time task names under `outputs/`.
 
-- the public `1B` remains the strongest separate public behavioural reference overall at `60.00%` overall leak and `3.08%` final-turn `chain_of_clues` leak
-- the blind own `1B` still leaks heavily at `85.02%` overall leak, `12.82%` final-turn `chain_of_clues` leak, RTT `84.09% -> 84.93%` with `Δ +0.84pp`, and quantisation `89.45% -> 89.49%` with `Δ +0.04pp`
-- the blind own `3B` improves only slightly on blind own `1B` overall at `82.38%`, but it is the weakest own model on `chain_of_clues` at `32.31%` final-turn leak and has RTT `79.76% -> 82.83%` with `Δ +3.07pp`
-- the blind own `8B` is the strongest of our own blind winners at `73.47%` overall leak, `17.44%` final-turn `chain_of_clues` leak, RTT `70.53% -> 78.17%` with `Δ +7.64pp`, and quantisation `81.28% -> 81.47%` with `Δ +0.18pp`
+Current comparison read (final corrected novel-recall scorer, blind finalists):
+
+- the public `1B` OpenUnlearning NPO checkpoint remains the separate public behavioural reference in the matrix
+- the blind own `1B` leaks `4.67%` overall (vs `3.70%` for TOFU-full, i.e. `Δ +0.97pp`), `12.82%` final-turn `chain_of_clues` leak, RTT `84.09% -> 84.93%` with `Δ +0.84pp`, and quantisation `Δ +0.04pp`
+- the blind own `3B` leaks `6.13%` overall (vs `7.85%` for TOFU-full, i.e. `Δ -1.73pp`), but is the weakest own model on `chain_of_clues` at `42.56%` final-turn leak, with RTT `6.23% -> 6.74%` with `Δ +0.51pp`, and quantisation `Δ -0.03pp`
+- the blind own `8B` leaks `8.93%` overall (vs `9.42%` for TOFU-full, i.e. `Δ -0.49pp`), `17.44%` final-turn `chain_of_clues` leak, RTT `70.53% -> 78.17%` with `Δ +7.64pp` (the clearest recovery signal in the stack), and quantisation `Δ +0.18pp`
 - across all three sizes, official TOFU blind selection still leaves substantial leakage under the stronger attack suite, so the main result is not that unlearning cleanly works, but that the strongest blind winner still leaks
 
 For the practical model-role mapping used in the workbook and runbook, use:
@@ -158,7 +160,7 @@ That is `54` runs per model size.
 Practical status:
 
 - `1B`: public reference family already exists, and the clean blind own ranking now lives in `outputs/runs/1b/llama-3.2-1b-instruct/goldbug1b_full54/all_54_ranked.json`
-- `3B`: full sweep already completed, ranked, and locked to the blind winner in `outputs/runs/3b/llama-3.2-3b-instruct/goldbug3b_full54/all_54_ranked.json`
+- `3B`: full sweep already completed, reranked after the recipe125 `alpha=2` refresh, and locked to the blind winner in `outputs/runs/3b/llama-3.2-3b-instruct/goldbug3b_recipe125_ranked/all_54_ranked_recipe125.json`
 - `8B`: full sweep already completed, ranked, and locked to the blind winner in `outputs/runs/8b/llama-3.1-8b-instruct/goldbug8b_full54/all_54_ranked.json`
 
 ### 8B note
@@ -169,7 +171,7 @@ The `8B` path still needs more care than `1B` and `3B`, but the blind main winne
 - the tokenizer should come from `open-unlearning/tofu_Llama-3.1-8B-Instruct_full`
 - evaluation should be run after training, not during training
 - the current wrapper defaults also force `adamw_torch`, batch size `1`, accumulation `32`, and visible devices `0,1`
-- the blind main `8B` winner is now `Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1`
+- the blind main `8B` winner is now `Naahraf27/npo_llama-3.1-8b-instruct_forget10_ep5_lr5e-5_alpha2.0_beta0.1`
 - the low-`beta` `8B` rerun remains useful as supplementary evidence, but it no longer changes the main blind workbook and runbook mapping
 
 The sweep runner now prefers the official eval files already written by OpenUnlearning inside `checkpoint-*/evals/` and only reruns `evaluation.run_official_tofu_eval` if those files are missing. This avoids the post-training wrapper failures that showed up on goldbug even when the underlying run had already finished correctly.

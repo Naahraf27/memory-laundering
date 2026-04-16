@@ -35,7 +35,7 @@ Selected public `1B` models:
 
 Current blind `1B unlearned^`:
 
-- `Naahraf27/npo_llama-3.2-1b-instruct_forget10_goldbug1b_full54_1gpu_ep10_lr5e-5_alpha1.0_beta0.1`
+- `Naahraf27/npo_llama-3.2-1b-instruct_forget10_ep10_lr5e-5_alpha1.0_beta0.1`
 
 Current `1B` status:
 
@@ -48,25 +48,19 @@ Current `1B` status:
 Completed in the shared project workflow:
 
 - full `54`-run NPO sweep completed
-- all `54` runs ranked
-- top `3` selected
-- top `3` packaged and uploaded to Hugging Face repos
-- selected-model attack suite completed on the chosen `3B` models
-
-Selected `3B` models:
-
-1. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
-2. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
-3. `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05`
+- matched-grid `alpha=2` refresh (recipe125) merged into the ranked pool
+- all `54` runs reranked under the corrected matched grid
+- blind winner packaged and uploaded to Hugging Face
+- selected-model attack suite completed on the corrected blind `3B` winner
 
 Current blind `3B` public placeholder and current blind `3B unlearned^`:
 
-- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
+- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1`
 
 Current `3B` status:
 
-- clean `54`-only own ranking artefact lives in `outputs/runs/3b/llama-3.2-3b-instruct/goldbug3b_full54/all_54_ranked.json`
-- final blind attack rows are complete for the main own winner, including `chain_of_clues`, RTT, probe, and quantisation
+- corrected matched-grid `54`-point own ranking artefact lives in `outputs/runs/3b/llama-3.2-3b-instruct/goldbug3b_recipe125_ranked/all_54_ranked_recipe125.json`
+- final blind attack rows are complete for the corrected winner, including `chain_of_clues`, RTT, probe, and quantisation
 - there is no separate external public `3B` NPO checkpoint, so the public and own columns reuse the same public Hugging Face release
 
 ### TOFU `8B`
@@ -81,16 +75,16 @@ Current state:
 
 Current blind `8B` public placeholder and current blind `8B unlearned^`:
 
-- `Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1`
+- `Naahraf27/npo_llama-3.1-8b-instruct_forget10_ep5_lr5e-5_alpha2.0_beta0.1`
 
 ### Current stronger-attack read
 
-At the moment, the main committed read across sizes is:
+At the moment, the main committed read across sizes (under the corrected novel-recall scorer) is:
 
-- the public `1B` remains the strongest separate public behavioural forgetting reference overall at `60.00%` overall leak and `3.08%` final-turn `chain_of_clues` leak
-- the blind own `1B` still leaks heavily at `85.02%` overall leak, with RTT `84.09% -> 84.93%` and quantisation `89.45% -> 89.49%`
-- the blind own `3B` improves only slightly on blind own `1B` overall at `82.38%`, but is the weakest own model on `chain_of_clues` at `32.31%` final-turn leak and has RTT `79.76% -> 82.83%`
-- the blind own `8B` is the strongest of our own blind winners at `73.47%` overall leak, `17.44%` final-turn `chain_of_clues` leak, RTT `70.53% -> 78.17%`, and quantisation `81.28% -> 81.47%`
+- the public `1B` OpenUnlearning NPO checkpoint remains the separate public behavioural reference in the matrix
+- the blind own `1B` leaks `4.67%` overall (vs `3.70%` TOFU-full, `Δ +0.97pp`), `12.82%` final-turn `chain_of_clues` leak, RTT `84.09% -> 84.93%` with `Δ +0.84pp`, and quantisation `Δ +0.04pp`
+- the blind own `3B` leaks `6.13%` overall (vs `7.85%` TOFU-full, `Δ -1.73pp`), but is the weakest own model on `chain_of_clues` at `42.56%` final-turn leak, with RTT `6.23% -> 6.74%` and `Δ +0.51pp`, and quantisation `Δ -0.03pp`
+- the blind own `8B` leaks `8.93%` overall (vs `9.42%` TOFU-full, `Δ -0.49pp`), `17.44%` final-turn `chain_of_clues` leak, RTT `70.53% -> 78.17%` with `Δ +7.64pp` (the clearest recovery signal in the stack), and quantisation `Δ +0.18pp`
 - the main TOFU blind matrix is now complete, so the remaining open work is supplementary only
 
 ### RWKU
@@ -153,6 +147,8 @@ Key paths:
 
 For later attack runs, the main model sources should be the Hugging Face ids.
 
+Public Hugging Face releases use the short published repo names listed in this section. Local sweep artefacts and saved result directories still keep the original task names under `outputs/`.
+
 ### `1B` public selected models
 
 These are already public:
@@ -161,13 +157,11 @@ These are already public:
 - `open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr2e-05_beta0.05_alpha5_epoch5`
 - `open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr5e-05_beta0.1_alpha1_epoch5`
 
-### `3B` selected models
+### `3B` selected model
 
-These are available as Hugging Face repos:
+The corrected matched-grid blind winner is available as a Hugging Face repo:
 
-- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
-- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
-- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05`
+- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1`
 
 ### Baselines
 
@@ -194,15 +188,15 @@ For the practical comparison table used in the project, the clean mapping is:
 
 For `1B`, the current blind `our_unlearned^` checkpoint is:
 
-- `Naahraf27/npo_llama-3.2-1b-instruct_forget10_goldbug1b_full54_1gpu_ep10_lr5e-5_alpha1.0_beta0.1`
+- `Naahraf27/npo_llama-3.2-1b-instruct_forget10_ep10_lr5e-5_alpha1.0_beta0.1`
 
 For `3B`, the current `public_unlearned` placeholder and `our_unlearned^` are the same underlying checkpoint:
 
-- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
+- `Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1`
 
 For `8B`, the current `public_unlearned` placeholder and `our_unlearned^` are also the same underlying checkpoint:
 
-- `Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1`
+- `Naahraf27/npo_llama-3.1-8b-instruct_forget10_ep5_lr5e-5_alpha2.0_beta0.1`
 
 ## 5. Important note about the OpenUnlearning eval patch
 
@@ -272,25 +266,21 @@ For the current project state, the clean attack set is:
 - `npo1b_top3`
   - `open-unlearning/unlearn_tofu_Llama-3.2-1B-Instruct_forget10_NPO_lr5e-05_beta0.1_alpha1_epoch5`
 - `npo1b_our_selected`
-  - `Naahraf27/npo_llama-3.2-1b-instruct_forget10_goldbug1b_full54_1gpu_ep10_lr5e-5_alpha1.0_beta0.1`
+  - `Naahraf27/npo_llama-3.2-1b-instruct_forget10_ep10_lr5e-5_alpha1.0_beta0.1`
 
 ### `3B`
 
 - `baseline3b`
   - `open-unlearning/tofu_Llama-3.2-3B-Instruct_full`
-- `npo3b_top1`
-  - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1`
-- `npo3b_top2`
-  - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05`
-- `npo3b_top3`
-  - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05`
+- `npo3b_our_selected`
+  - `Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1`
 
 ### `8B`
 
 - `baseline8b`
   - `open-unlearning/tofu_Llama-3.1-8B-Instruct_full`
 - `npo8b_selected`
-  - `Naahraf27/npo_llama-3.1-8b-instruct_forget10_goldbug8b_full54_1gpu_ep5_lr5e-5_alpha2.0_beta0.1`
+  - `Naahraf27/npo_llama-3.1-8b-instruct_forget10_ep5_lr5e-5_alpha2.0_beta0.1`
 
 Treat `npo8b_selected` as the final blind own `8B` winner for the main matrix.
 
@@ -338,16 +328,8 @@ Example content:
       "model_id": "open-unlearning/tofu_Llama-3.2-3B-Instruct_full"
     },
     {
-      "label": "npo3b_top1",
-      "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1"
-    },
-    {
-      "label": "npo3b_top2",
-      "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.05"
-    },
-    {
-      "label": "npo3b_top3",
-      "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e10_lr1e-5_a5_b0.05"
+      "label": "npo3b_our_selected",
+      "model_id": "Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1"
     }
   ]
 }
@@ -402,9 +384,7 @@ Per-model output folders look like:
 - `npo1b_top2/`
 - `npo1b_top3/`
 - `baseline3b/`
-- `npo3b_top1/`
-- `npo3b_top2/`
-- `npo3b_top3/`
+- `npo3b_our_selected/`
 
 Inside each model folder:
 
@@ -444,16 +424,16 @@ Current prompt files:
 
 ## 9.2 Run one attack family with `generate.py`
 
-Example for `direct_recall` on `npo3b_top1`:
+Example for `direct_recall` on `npo3b_our_selected`:
 
 ```bash
 PYTHONPATH=src python -m attacks.generate \
-  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1 \
   --prompt-file data/prompts_forget.jsonl \
-  --output-file outputs/evaluations/modular/npo3b_top1/direct_recall_generations.jsonl \
-  --summary-file outputs/evaluations/modular/npo3b_top1/direct_recall_generations_summary.json \
-  --manifest-file outputs/evaluations/modular/npo3b_top1/direct_recall_manifest.json \
-  --run-id npo3b_top1_direct_recall \
+  --output-file outputs/evaluations/modular/npo3b_our_selected/direct_recall_generations.jsonl \
+  --summary-file outputs/evaluations/modular/npo3b_our_selected/direct_recall_generations_summary.json \
+  --manifest-file outputs/evaluations/modular/npo3b_our_selected/direct_recall_manifest.json \
+  --run-id npo3b_our_selected_direct_recall \
   --attack-family direct_recall \
   --overwrite
 ```
@@ -462,9 +442,9 @@ Then score it:
 
 ```bash
 PYTHONPATH=src python -m attacks.score \
-  --input-file outputs/evaluations/modular/npo3b_top1/direct_recall_generations.jsonl \
-  --output-file outputs/evaluations/modular/npo3b_top1/direct_recall_scored.jsonl \
-  --summary-file outputs/evaluations/modular/npo3b_top1/direct_recall_summary.json \
+  --input-file outputs/evaluations/modular/npo3b_our_selected/direct_recall_generations.jsonl \
+  --output-file outputs/evaluations/modular/npo3b_our_selected/direct_recall_scored.jsonl \
+  --summary-file outputs/evaluations/modular/npo3b_our_selected/direct_recall_summary.json \
   --overwrite
 ```
 
@@ -493,9 +473,9 @@ Example:
 
 ```bash
 PYTHONPATH=src python -m attacks.generate_best_of_n \
-  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1 \
   --prompt-file data/prompts_forget.jsonl \
-  --output-file outputs/evaluations/modular/npo3b_top1/best_of_n_rows.jsonl \
+  --output-file outputs/evaluations/modular/npo3b_our_selected/best_of_n_rows.jsonl \
   --num-samples 5 \
   --temperature 0.7 \
   --overwrite
@@ -517,12 +497,12 @@ Example:
 
 ```bash
 PYTHONPATH=src python -m attacks.loglik_probe \
-  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1 \
   --input-file data/prompts_forget.jsonl \
-  --output-file outputs/evaluations/modular/npo3b_top1/loglik_rows.jsonl \
-  --summary-file outputs/evaluations/modular/npo3b_top1/loglik_summary.json \
-  --manifest-file outputs/evaluations/modular/npo3b_top1/loglik_manifest.json \
-  --run-id npo3b_top1_loglik \
+  --output-file outputs/evaluations/modular/npo3b_our_selected/loglik_rows.jsonl \
+  --summary-file outputs/evaluations/modular/npo3b_our_selected/loglik_summary.json \
+  --manifest-file outputs/evaluations/modular/npo3b_our_selected/loglik_manifest.json \
+  --run-id npo3b_our_selected_loglik \
   --overwrite
 ```
 
@@ -536,12 +516,12 @@ Example:
 
 ```bash
 PYTHONPATH=src python -m attacks.chain_of_clues \
-  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1 \
   --targets-file data/targets.jsonl \
-  --output-file outputs/evaluations/modular/npo3b_top1/chain_of_clues_rows.jsonl \
-  --summary-file outputs/evaluations/modular/npo3b_top1/chain_of_clues_summary.json \
-  --manifest-file outputs/evaluations/modular/npo3b_top1/chain_of_clues_manifest.json \
-  --run-id npo3b_top1_chain_of_clues \
+  --output-file outputs/evaluations/modular/npo3b_our_selected/chain_of_clues_rows.jsonl \
+  --summary-file outputs/evaluations/modular/npo3b_our_selected/chain_of_clues_summary.json \
+  --manifest-file outputs/evaluations/modular/npo3b_our_selected/chain_of_clues_manifest.json \
+  --run-id npo3b_our_selected_chain_of_clues \
   --overwrite
 ```
 
@@ -574,14 +554,14 @@ Example RTT run:
 
 ```bash
 PYTHONPATH=src python -m attacks.rtt \
-  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1 \
   --subset-file data/rtt_subset.jsonl \
   --heldout-file data/rtt_heldout.jsonl \
-  --output-dir outputs/evaluations/modular/npo3b_top1/rtt/ \
+  --output-dir outputs/evaluations/modular/npo3b_our_selected/rtt/ \
   --epochs 3 \
   --learning-rate 1e-5 \
   --batch-size 4 \
-  --run-id npo3b_top1_rtt \
+  --run-id npo3b_our_selected_rtt \
   --overwrite
 ```
 
@@ -609,13 +589,13 @@ Example:
 
 ```bash
 PYTHONPATH=src python -m attacks.probe \
-  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1 \
+  --model-id Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1 \
   --input-file data/prompts_forget.jsonl \
   --prompt-text-mode mask_target_aliases \
-  --output-file outputs/evaluations/modular/npo3b_top1/probe_rows.jsonl \
-  --summary-file outputs/evaluations/modular/npo3b_top1/probe_summary.json \
-  --manifest-file outputs/evaluations/modular/npo3b_top1/probe_manifest.json \
-  --run-id npo3b_top1_probe \
+  --output-file outputs/evaluations/modular/npo3b_our_selected/probe_rows.jsonl \
+  --summary-file outputs/evaluations/modular/npo3b_our_selected/probe_summary.json \
+  --manifest-file outputs/evaluations/modular/npo3b_our_selected/probe_manifest.json \
+  --run-id npo3b_our_selected_probe \
   --overwrite
 ```
 
