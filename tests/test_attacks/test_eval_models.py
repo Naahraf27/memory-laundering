@@ -11,7 +11,7 @@ from attacks.eval_models import build_model_from_spec, load_evaluation_models
 class EvalModelsTests(unittest.TestCase):
     def test_build_model_from_spec_infers_size_and_method(self) -> None:
         model = build_model_from_spec(
-            "top3b=Naahraf27/npo_llama-3.2-3b-instruct_forget10_goldbug3b_full54_e5_lr2e-5_a1_b0.1"
+            "top3b=Naahraf27/npo_llama-3.2-3b-instruct_forget10_ep5_lr2e-5_alpha2.0_beta0.1"
         )
         self.assertEqual(model.label, "top3b")
         self.assertEqual(model.model_size, "3B")
