@@ -1,6 +1,6 @@
 # Outputs Layout
 
-This directory keeps committed artefacts grouped by pipeline stage while preserving the canonical `runs`, `evaluations`, `reference_runs`, and `rwku_memorisation` roots used elsewhere in the repo.
+This directory keeps committed artefacts grouped by pipeline stage while preserving the canonical `runs`, `evaluations`, and `reference_runs` roots used elsewhere in the repo.
 
 ## Canonical subtrees
 
@@ -16,8 +16,6 @@ This directory keeps committed artefacts grouped by pipeline stage while preserv
   - `derived_tables/`: post-processed summaries and extra table rows.
 - `outputs/reference_runs/`: curated reference bundles and preserved winning artefacts.
   - `baselines/`: preserved baseline reference outputs.
-- `outputs/rwku_memorisation/`: RWKU memorisation gate outputs.
-
 ## Notes
 
 - Historical JSON summaries may still record the original run-time path conventions inside their metadata fields. The files themselves now live under the organised layout above.

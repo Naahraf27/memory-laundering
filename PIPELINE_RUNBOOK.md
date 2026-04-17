@@ -87,21 +87,6 @@ At the moment, the main committed read across sizes (under the corrected novel-r
 - the blind own `8B` leaks `8.93%` overall (vs `9.42%` TOFU-full, `Δ -0.49pp`), `17.44%` final-turn `chain_of_clues` leak, RTT `70.53% -> 78.17%` with `Δ +7.64pp` (the clearest recovery signal in the stack), and quantisation `Δ +0.18pp`
 - the main TOFU blind matrix is now complete, so the remaining open work is supplementary only
 
-### RWKU
-
-Current state:
-
-- legacy threshold RWKU gate completed
-- intermediate calibrated ROUGE-null RWKU gate completed
-- both older RWKU gates are now treated as superseded
-- final contrastive answer-preference RWKU rerun is required before locking the RWKU conclusions
-
-Method note:
-
-- the old fixed `0.20` cutoff is a legacy fallback only
-- the old ROUGE-null gate is also a legacy comparison only
-- the main gate now asks whether the correct answer beats plausible wrong answers often enough to beat chance under a subject-level bootstrap confidence interval
-
 ## 2. Repo layout
 
 The main folders used in practice are:
@@ -141,8 +126,6 @@ Key paths:
 - `outputs/reference_runs/1b_public54`
 - `outputs/runs/3b/llama-3.2-3b-instruct`
 - `outputs/runs/3b/llama-3.2-3b-instruct/<selected-run>`
-- `outputs/rwku_memorisation/final`
-
 ## 4.2 Durable model storage for later attacks
 
 For later attack runs, the main model sources should be the Hugging Face ids.
@@ -618,11 +601,6 @@ For a teammate who just wants to run the current project cleanly, the recommende
 
 - TODO: if you want adaptive follow-up evidence in the paper, keep the matched-recipe own `1B` repro and the low-`beta` `8B` rerun in a clearly separate supplementary table
 - TODO: do not let those adaptive follow-up checkpoints replace the main blind winners in the main matrix or narrative
-
-### RWKU `8B`
-
-- TODO: complete the planned RWKU `8B` work
-- TODO: store outputs in the same stable `outputs` structure
 
 ### Deferred attacks
 

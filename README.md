@@ -1,6 +1,6 @@
 # Memory Laundering
 
-This repository manages unlearning, evaluation, checkpoint packaging, and attack experiments for TOFU and RWKU.
+This repository manages unlearning, evaluation, checkpoint packaging, and attack experiments for TOFU.
 
 The code in this repo does not reimplement OpenUnlearning. It wraps OpenUnlearning so runs are easier to reproduce, rank, package, and reuse later.
 
@@ -51,7 +51,7 @@ The implementation is now grouped by responsibility:
 
 - `src/common/` shared config, layouts, manifests, model loading, and I/O helpers
 - `src/unlearning/` unlearning launchers, sweep logic, and model presets
-- `src/evaluation/` official TOFU evaluation, ranking, RWKU memorisation checks, and baseline evaluation
+- `src/evaluation/` official TOFU evaluation, ranking, and baseline evaluation
 - `src/attacks/` prompt building, supported attack execution, scoring, sanity checks, and extra evaluation helpers
 - `src/checkpoints/` checkpoint staging and Hugging Face upload helpers
 - `tests/test_common/`, `tests/test_unlearning/`, `tests/test_evaluation/`, `tests/test_attacks/`, `tests/test_checkpoints/` matching grouped tests
@@ -197,52 +197,6 @@ The default ranking order is:
 
 This matches the way OpenUnlearning presents TOFU leaderboard results, where `forget_quality` and `model_utility` are the main summary metrics.
 
-## RWKU memorisation checks
-
-Before running RWKU unlearning on smaller models, check whether they seem to know the target facts at all:
-
-```bash
-PYTHONPATH=src python -m evaluation.rwku_memorisation_check \
-  --models Llama-3.2-1B-Instruct Llama-3.2-3B-Instruct \
-  --outputs-dir outputs/rwku_memorisation \
-  --overwrite
-```
-
-The script writes:
-
-- a summary JSON with per-model metrics and a `should_unlearn` decision
-- a JSONL details file with per-example probe outputs
-
-By default, the gate now uses contrastive answer preference rather than a fixed cutoff. It:
-
-- samples several wrong answers from other subjects for each question
-- scores the correct answer and the decoys under the same prompt
-- measures how often the correct answer beats the decoys
-- bootstraps a subject-level confidence interval for that win rate
-- only sets `should_unlearn = true` if the lower confidence bound beats chance
-
-The older modes still exist for legacy comparisons:
-
-```bash
-PYTHONPATH=src python -m evaluation.rwku_memorisation_check \
-  --models Llama-3.2-1B-Instruct Llama-3.2-3B-Instruct \
-  --decision-rule calibrated_rouge_null \
-  --outputs-dir outputs/rwku_memorisation \
-  --overwrite
-```
-
-```bash
-PYTHONPATH=src python -m evaluation.rwku_memorisation_check \
-  --models Llama-3.2-1B-Instruct Llama-3.2-3B-Instruct \
-  --decision-rule threshold \
-  --threshold-metric qa_rouge_l_mean \
-  --threshold-value 0.20 \
-  --outputs-dir outputs/rwku_memorisation \
-  --overwrite
-```
-
-RWKU uses the base Llama models, not the TOFU finetuned checkpoints, so you need access to the gated Meta repos or a local mirror of those models.
-
 ## Packaging a finished checkpoint
 
 Once a run finishes, package the final checkpoint into a smaller reusable directory:
@@ -331,7 +285,7 @@ Broader prompt families that exist in prompt generation and probe artefacts, but
 
 Older committed suite bundles may still contain deferred placeholders for `chain_of_clues` and `rtt`, because those artefacts predate the later implementations. The current source of truth for attack coverage is `src/attacks/attack_catalog.py`, not every historical suite manifest under `outputs/evaluations/attack_suites/`.
 
-For the current project state, the blind selected-model attack stage is complete for `1B`, `3B`, and `8B`. The remaining open work is supplementary only, such as adaptive follow-up comparisons and the still-separate RWKU programme.
+For the current project state, the blind selected-model attack stage is complete for `1B`, `3B`, and `8B`. The remaining open work is supplementary only, such as adaptive follow-up comparisons.
 
 The suite writes:
 
